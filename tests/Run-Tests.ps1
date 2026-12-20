@@ -12,7 +12,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module Pester -ErrorAction Stop
+try { Import-Module Pester -RequiredVersion 3.4.0 -ErrorAction Stop }
+catch { Import-Module Pester -ErrorAction Stop }
 
 if (-not $Path -or $Path.Count -eq 0) {
     $Path = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.Tests.ps1' -File | Sort-Object Name | ForEach-Object FullName)

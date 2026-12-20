@@ -16,6 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure Pester 3.4.0 (PowerShell 7)
+        if: matrix.edition == 'pwsh'
+        shell: pwsh
+        run: |
+          $p = Get-Module -ListAvailable Pester | Where-Object { $_.Version -eq [version]'3.4.0' }
+          if (-not $p) { Install-Module Pester -RequiredVersion 3.4.0 -Scope CurrentUser -Force -SkipPublisherCheck -AllowClobber -Confirm:$false }
+
+      - name: Ensure Pester 3.4.0 (Windows PowerShell 5.1)
+        if: matrix.edition == 'powershell'
+        shell: powershell
+        run: |
+          $p = Get-Module -ListAvailable Pester | Where-Object { $_.Version -eq [version]'3.4.0' }
+          if (-not $p) { Install-Module Pester -RequiredVersion 3.4.0 -Scope CurrentUser -Force -SkipPublisherCheck -AllowClobber -Confirm:$false }
+
       - name: Pester suite (PowerShell 7)
         if: matrix.edition == 'pwsh'
         shell: pwsh
