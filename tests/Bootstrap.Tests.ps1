@@ -183,7 +183,7 @@ Describe 'install bootstrap preflight and integrity helpers' {
             (Test-N13BootstrapThrows { Expand-N13ProjectArchive -ArchivePath $incompleteZip -ExtractTo (Join-Path $tmpDir 'incomplete-out') -ExpectedSha '' }) | Should Be $true
 
             $arc = New-N13TestProjectArchive -RepoRoot $repoRoot
-            $good = Expand-N13ProjectArchive -ArchivePath $arc.ZipPath -ExtractTo (Join-Path $tmpDir 'good-out') -ExpectedSha $arc.Sha
+            $good = Expand-N13ProjectArchive -ArchivePath $arc.ZipPath -ExtractTo (Join-Path $tmpDir 'good تست 空格 out') -ExpectedSha $arc.Sha
             $good.Sha | Should Be $arc.Sha
             $good.Version | Should Be ((Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim())
             (Test-Path -LiteralPath (Join-Path $good.Root 'Modules\N13.CDriveManager\N13.CDriveManager.psd1')) | Should Be $true
@@ -205,7 +205,7 @@ Describe 'install bootstrap preflight and integrity helpers' {
             Set-Content -LiteralPath (Join-Path $withPwsh 'pwsh.exe') -Value 'not-a-real-exe'
             $zipWith = Join-Path $tmpDir 'with.zip'
             [System.IO.Compression.ZipFile]::CreateFromDirectory($withPwsh, $zipWith, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-            $extracted = Expand-N13PowerShellZip -ZipPath $zipWith -StagingDir (Join-Path $tmpDir 'stage')
+            $extracted = Expand-N13PowerShellZip -ZipPath $zipWith -StagingDir (Join-Path $tmpDir 'stage تست 空格')
             (Test-Path -LiteralPath $extracted -PathType Leaf) | Should Be $true
             (Get-N13PowerShellInfo -ExePath $extracted) | Should BeNullOrEmpty
 
@@ -288,10 +288,11 @@ Describe 'one-command bootstrap end-to-end in isolated environments' {
             Set-Content -LiteralPath (Join-Path $dest 'unrelated.txt') -Value 'keep this file'
             $installScript = Join-Path $arc.ProjectRoot 'install.ps1'
             $uninstallScript = Join-Path $arc.ProjectRoot 'uninstall.ps1'
+            $expectedVersion = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim()
             $r = Invoke-N13TestIexInstall -InstallScript $installScript -ZipPath $arc.ZipPath -Destination $dest -BackupRoot $bk -LogRoot $logs -StripGit
             $r.ExitCode | Should Be 0
             $r.Output | Should Match 'N13 PowerShell Profile is installed'
-            $r.Output | Should Match 'Profile version : 3\.1\.1'
+            $r.Output | Should Match ('Profile version : ' + [regex]::Escape($expectedVersion))
             $r.Output | Should Match 'Install folder'
             $r.Output | Should Match 'Open a new PowerShell 7 terminal'
             $r.Output | Should Match 'Confirm it works by running:  qa'

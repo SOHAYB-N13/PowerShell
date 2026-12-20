@@ -30,6 +30,6 @@ All runtime PowerShell files are saved as **UTF-8 with BOM**, so Windows PowerSh
 ## Not tested claims
 
 - No full live `netreset` execution was performed during hardening (destructive network changes); helper logic, parameter surface and safety gates are tested.
-- `PSScriptAnalyzer` 1.25.0 has been run with documented settings: 0 findings across 86 project files in 3.1.1 (see `docs\TESTING.md`); the earlier "not available/not run" note applied to the initial hardening phase only.
+- `PSScriptAnalyzer` 1.25.0 has been run with documented settings: 0 findings across 86 project files in 3.1.1/3.1.2 (see `docs\TESTING.md`); the earlier "not available/not run" note applied to the initial hardening phase only.
 - No real `rmapp` removal was performed during hardening; module surface/export, protected-path checks and parameter support are tested; historical validation is documented in the project audit (local, not published).
 - Real Windows 10 22H2 client installation, live automatic PowerShell 7 download/install on a machine without PowerShell 7, and ARM64 hardware were not physically validated; see `docs\TESTING.md` for the scenario matrix.

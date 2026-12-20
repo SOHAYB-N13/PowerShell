@@ -117,7 +117,7 @@ Details: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 ```
 install.ps1                        One-command bootstrap installer (irm ... | iex)
 uninstall.ps1                      One-command uninstaller (irm ... | iex)
-VERSION                            Project version (3.1.1)
+VERSION                            Project version (3.1.2)
 Microsoft.PowerShell_profile.ps1   Lightweight loader (topic modules, PSReadLine, Persian delimiters, get-largest)
 Modules\                           Runtime modules (console, navigation, files, network, system, utilities, ...)
   AppUninstaller\                  N13.AppUninstaller engine (PS7; exported through N13.AppUninstaller module)

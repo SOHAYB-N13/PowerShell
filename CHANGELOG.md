@@ -2,6 +2,23 @@
 
 All notable changes to the N13 PowerShell Profile are documented here.
 
+## 3.1.2 - 2026-12-20
+
+Patch release fixing automatic PowerShell 7 provisioning on Windows PowerShell 5.1 with Unicode or long destination paths.
+
+### Fixed
+
+- `Install-N13PortablePowerShell7` no longer uses `Expand-Archive` (the Windows PowerShell 5.1 Microsoft.PowerShell.Archive wrapper failed on Unicode destination paths and was slow on the 110 MB PowerShell zip). Project and PowerShell archives are now extracted with direct .NET `ZipArchive` entry extraction after safe-path/size validation, preserving directories explicitly.
+- The portable PowerShell staging folder is now short (`.n13-<10 hex>`) instead of a full GUID name, keeping extracted paths within normal Windows path limits even when `%LOCALAPPDATA%` is long; the staging folder is still created under the same destination root for an atomic same-volume rename.
+- `tools`/bootstrap archive extraction for both `install.ps1` and `uninstall.ps1` uses the same validated direct .NET extraction path (works from Windows PowerShell 5.1 and PowerShell 7).
+
+### Validation (2026-12-20)
+
+- Live provisioning test under Windows PowerShell 5.1 with an isolated `%LOCALAPPDATA%` path containing spaces, Persian characters and a long directory name: official PowerShell 7.7.1 checksum downloaded and verified, 110 MB zip extracted, staged `pwsh.exe` reported `7.7.1|Core`, installed under `Programs\N13\PowerShell\7.7.1`, and user PATH add/restore was verified (real user PATH and real `%LOCALAPPDATA%` unchanged after cleanup).
+- Unicode destination regression tests added for project and PowerShell archive extraction (`Bootstrap.Tests.ps1`, 13 tests pass in both PowerShell 7 and Windows PowerShell 5.1).
+- Full suites re-run: PowerShell 7 Pester **88/88**, Windows PowerShell 5.1 Pester **84/84**, N13.CDriveManager **109/109**, smart-cd **20/20** both editions, AST 0 errors both editions, PSScriptAnalyzer 1.25.0 **0 findings across 86 project files**.
+- Live public `v3.1.1` install/uninstall commands were verified against the published release before this patch; `v3.1.2` supersedes it with the provisioning fix.
+
 ## 3.1.1 - 2026-12-20
 
 One-command installer, safe update/uninstall and automatic per-user PowerShell 7 release.

@@ -455,6 +455,37 @@ function Test-N13ArchivePathSafe {
     return $true
 }
 
+function Expand-N13ZipArchive {
+    param(
+        [Parameter(Mandatory)][string]$ArchivePath,
+        [Parameter(Mandatory)][string]$Destination,
+        [int]$MaxEntries = 10000,
+        [long]$MaxBytes = 200000000
+    )
+    if (-not (Test-Path -LiteralPath $Destination)) { $null = New-Item -ItemType Directory -Path $Destination -Force -ErrorAction Stop }
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    try {
+        $count = 0
+        [long]$total = 0
+        foreach ($entry in $zip.Entries) {
+            $name = $entry.FullName.Replace('\', '/')
+            if ($name.EndsWith('/')) { continue }
+            if (-not (Test-N13ArchivePathSafe -EntryName $name)) { throw 'Archive contains an unsafe path.' }
+            $count++
+            $total += [long]$entry.Length
+            if ($count -gt $MaxEntries -or $total -gt $MaxBytes) { throw 'Archive has an unexpected size.' }
+            $segments = @($name.Split('/') | Where-Object { $_ -ne '' })
+            if ($segments.Count -eq 0) { continue }
+            $targetDir = $Destination
+            for ($i = 0; $i -lt ($segments.Count - 1); $i++) { $targetDir = Join-Path $targetDir $segments[$i] }
+            if (-not (Test-Path -LiteralPath $targetDir)) { $null = New-Item -ItemType Directory -Path $targetDir -Force -ErrorAction Stop }
+            $targetFile = Join-Path $targetDir $segments[$segments.Count - 1]
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $targetFile, $true)
+        }
+    }
+    finally { $zip.Dispose() }
+}
+
 function Expand-N13PowerShellZip {
     param([Parameter(Mandatory)][string]$ZipPath, [Parameter(Mandatory)][string]$StagingDir)
     Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
@@ -466,7 +497,7 @@ function Expand-N13PowerShellZip {
             [long]$total = 0
             foreach ($entry in $zip.Entries) {
                 if (-not (Test-N13ArchivePathSafe -EntryName $entry.FullName)) { throw 'PowerShell archive contains an unsafe path.' }
-                if ($entry.FullName.TrimEnd('/') -ieq 'pwsh.exe') { $hasPwsh = $true }
+                if ($entry.FullName.Replace('\', '/').TrimEnd('/') -ieq 'pwsh.exe') { $hasPwsh = $true }
                 $files++
                 $total += [long]$entry.Length
                 if ($files -gt 20000 -or $total -gt 2000000000) { throw 'PowerShell archive has an unexpected size.' }
@@ -476,11 +507,8 @@ function Expand-N13PowerShellZip {
     }
     catch { throw ("The downloaded PowerShell archive is corrupt or unreadable: {0}" -f $_.Exception.Message) }
     if (-not $hasPwsh) { throw 'The downloaded PowerShell archive does not contain pwsh.exe.' }
-    if (-not (Test-Path -LiteralPath $StagingDir)) { $null = New-Item -ItemType Directory -Path $StagingDir -Force -ErrorAction Stop }
-    $oldProgress = $ProgressPreference
-    $ProgressPreference = 'SilentlyContinue'
-    try { Expand-Archive -LiteralPath $ZipPath -DestinationPath $StagingDir -Force -ErrorAction Stop }
-    finally { $ProgressPreference = $oldProgress }
+    try { Expand-N13ZipArchive -ArchivePath $ZipPath -Destination $StagingDir -MaxEntries 20000 -MaxBytes 2000000000 }
+    catch { throw ("PowerShell archive could not be extracted: {0}" -f $_.Exception.Message) }
     $pwshPath = Join-Path $StagingDir 'pwsh.exe'
     if (-not (Test-Path -LiteralPath $pwshPath -PathType Leaf)) { throw 'PowerShell archive did not extract pwsh.exe to the expected location.' }
     return $pwshPath
@@ -525,7 +553,8 @@ function Install-N13PortablePowerShell7 {
         throw ("A folder already exists at {0} but does not contain a working PowerShell 7. Rename or remove that folder and run the command again." -f $dest)
     }
     $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("N13PowerShell7-" + [guid]::NewGuid().ToString('N'))
-    $staging = Join-Path $destRoot ('.staging-' + [guid]::NewGuid().ToString('N'))
+    $staging = Join-Path $destRoot ('.n13-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
+    while (Test-Path -LiteralPath $staging) { $staging = Join-Path $destRoot ('.n13-' + [guid]::NewGuid().ToString('N').Substring(0, 10)) }
     try {
         $null = New-Item -ItemType Directory -Path $tempRoot -Force -ErrorAction Stop
         $hashesPath = Join-Path $tempRoot 'hashes.sha256'
@@ -648,12 +677,8 @@ function Expand-N13ProjectArchive {
     catch { throw ("Project archive is corrupt or malformed: {0}" -f $_.Exception.Message) }
     if ($entryCount -eq 0 -or -not $rootName) { throw 'Project archive is empty.' }
     $sha = $rootName.Substring('PowerShell-'.Length)
-    if (-not (Test-Path -LiteralPath $ExtractTo)) { $null = New-Item -ItemType Directory -Path $ExtractTo -Force -ErrorAction Stop }
-    $oldProgress = $ProgressPreference
-    $ProgressPreference = 'SilentlyContinue'
-    try { Expand-Archive -LiteralPath $ArchivePath -DestinationPath $ExtractTo -Force -ErrorAction Stop }
+    try { Expand-N13ZipArchive -ArchivePath $ArchivePath -Destination $ExtractTo -MaxEntries 10000 -MaxBytes 200000000 }
     catch { throw ("Project archive could not be extracted: {0}" -f $_.Exception.Message) }
-    finally { $ProgressPreference = $oldProgress }
     $root = Join-Path $ExtractTo $rootName
     $version = Test-N13ProjectTree -Root $root
     return [pscustomobject]@{ Root = $root; Sha = $sha; Version = $version; Files = $entryCount }

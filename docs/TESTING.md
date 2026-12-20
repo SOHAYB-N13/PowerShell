@@ -30,7 +30,7 @@ Current automated results (PowerShell 7.6.11 and Windows PowerShell 5.1.28000 on
 
 Coverage highlights:
 
-- `Bootstrap.Tests.ps1` (new in 3.1.1): Windows 10 22H2 / Windows 11 detection and rejection of Server/old Windows/non-Windows; x64/ARM64 mapping; PowerShell 7.2+ suitability and install/relaunch/loop decision table; official PowerShell release asset selection, tampered URL rejection, missing architecture/checksum rejection, UTF-16LE/UTF-8 `hashes.sha256` parsing and SHA-256 verification; archive path traversal/root/required-file validation, corrupt/incomplete archives, PowerShell zip validation and unusable binary rejection; interrupted/network download cleanup; optional Git/WinRAR notices; redirected Documents/OneDrive path resolution; ASCII/no-BOM/no-`Invoke-Expression`/no-ExecutionPolicy/no-machine-PATH source audits; end-to-end `Invoke-Expression` install in paths with spaces and non-ASCII characters with Git removed from PATH and existing unrelated content; idempotent reinstall; update backup of modified managed files; uninstall cancel/confirmation; Windows PowerShell 5.1 launch relaunching into PowerShell 7; corrupt/incomplete archive end-to-end failure without touching the destination.
+- `Bootstrap.Tests.ps1` (new in 3.1.1; Unicode extraction regression in 3.1.2): Windows 10 22H2 / Windows 11 detection and rejection of Server/old Windows/non-Windows; x64/ARM64 mapping; PowerShell 7.2+ suitability and install/relaunch/loop decision table; official PowerShell release asset selection, tampered URL rejection, missing architecture/checksum rejection, UTF-16LE/UTF-8 `hashes.sha256` parsing and SHA-256 verification; archive path traversal/root/required-file validation, corrupt/incomplete archives, PowerShell zip validation and unusable binary rejection; extraction into paths with spaces and non-ASCII characters; interrupted/network download cleanup; optional Git/WinRAR/VS Code notices; redirected Documents/OneDrive path resolution; ASCII/no-BOM/no-`Invoke-Expression`/no-ExecutionPolicy/no-machine-PATH source audits; end-to-end `Invoke-Expression` install in paths with spaces and non-ASCII characters with Git removed from PATH and existing unrelated content; idempotent reinstall; update backup of modified managed files; uninstall cancel/confirmation; Windows PowerShell 5.1 launch relaunching into PowerShell 7; corrupt/incomplete archive end-to-end failure without touching the destination.
 - `Install.Tests.ps1`: isolated temp-destination install, idempotency, backup, update, uninstall restore, unrelated data/UninstallAudit-like folder untouched, unsafe manifest rejection, VERSION/SourceCommit manifest records, and transactional rollback when profile-load verification fails (fake `pwsh.exe` exits without marker -> original profile restored, manifest removed, created module folders removed).
 - `Profile.Tests.ps1`: reload publishes global functions/aliases; prompt preserves `$LASTEXITCODE` outside and inside a git repository; `$PSDefaultParameterValues` merge.
 - `Files.Tests.ps1`: rmrf protected-path validation, wildcard rejection, `-WhatIf` vs confirmed delete in a temp directory; clean-temp accounting/dedup/`-WhatIf`.
@@ -52,9 +52,9 @@ Coverage highlights:
 | Scenario | Coverage | Notes |
 |---|---|---|
 | 1. Clean Windows 11 with PowerShell 7 installed | A, CI | Windows 11 + PS 7.6.11; clean archive in isolated temp destination using `Invoke-Expression` |
-| 2. Clean Windows 11 with PowerShell 7 missing | U | OS/shell detection, `InstallPortable` decision, official release selection, checksum parser/verifier, archive/zip validation, unusable binary rejection, relaunch/loop tests; live 115 MB download/install was not run on this machine because PowerShell 7 is already installed (no machine changes made) |
+| 2. Clean Windows 11 with PowerShell 7 missing | U + live provisioning | OS/shell detection, `InstallPortable` decision, official release selection, checksum parser/verifier, archive/zip validation, unusable binary rejection, relaunch/loop tests. `Install-N13PortablePowerShell7` was executed live under Windows PowerShell 5.1: downloaded official PowerShell 7.7.1 (110 MB), verified `hashes.sha256`, extracted and validated `pwsh.exe` 7.7.1 in an isolated Unicode `%LOCALAPPDATA%` path, and verified user PATH add/restore. A full public bootstrap with the existing Program Files PowerShell 7 hidden was not possible without touching the installation |
 | 3. Windows 10 22H2 with PowerShell 7 installed | U | `Win10 build 19045` accepted by OS detection; install path identical to Windows 11; no real Windows 10 client available |
-| 4. Windows 10 22H2 with PowerShell 7 missing | U | OS detection + `InstallPortable` plan + PowerShell 7 provisioning helpers; no real Windows 10 client |
+| 4. Windows 10 22H2 with PowerShell 7 missing | U | OS detection + `InstallPortable` plan + live PowerShell 7 provisioning helpers (same as scenario 2); no real Windows 10 client |
 | 5. Launch from Windows PowerShell 5.1 | A (PS7 and PS5.1 suites), CI | Real `powershell.exe -File install.ps1` and `Invoke-Expression` launch; downloads/extracts under 5.1, finds PS 7, relaunches, installs |
 | 6. Existing profile with unrelated custom content | A | Original profile backed up and restored; unrelated files remain untouched |
 | 7. Existing N13 installation update | A | Second install updates modified managed file, backs up local edit, preserves unrelated files, verifies hashes |
@@ -69,7 +69,7 @@ Coverage highlights:
 | 16. Repeated installation | A | Idempotent: no new backup, no errors, unchanged content |
 | 17. Uninstall then reinstall | A, CI | Uninstall confirmation, managed files removed, unrelated files kept, backup created, previous file restored, then reinstall succeeds |
 
-Not physically tested and not claimed: real Windows 10 22H2 client, real Windows 11 clean machine without Python/Git/PowerShell 7, live automatic PowerShell 7 download/installation (unit-tested building blocks only), ARM64 hardware (asset selection tested), environments with Documents redirected by OneDrive (helper tested, not a real OneDrive account).
+Not physically tested and not claimed: real Windows 10 22H2 client, real Windows 11 clean machine without Python/Git/PowerShell 7 end-to-end (portable PowerShell 7 provisioning itself was live-validated as above), ARM64 hardware (asset selection tested), environments with Documents redirected by OneDrive (helper tested, not a real OneDrive account).
 
 ## Existing module suites
 
@@ -101,7 +101,7 @@ Reference results on the audit machine (PowerShell 7.6.11):
 
 - Before hardening: with profile ~1,350 ms, `-NoProfile` ~204 ms -> overhead ~1,150 ms.
 - After Phase 1 completion: with profile median ~567.7 ms, `-NoProfile` median ~211.4 ms -> overhead ~356.3 ms (median of 7 runs; includes lazy modules/tests-safe helpers).
-- 3.1.0/3.1.1 check: with profile median ~581 ms, `-NoProfile` ~213 ms (no profile loader changes in 3.1.1).
+- 3.1.0/3.1.1/3.1.2 check: with profile median ~581 ms, `-NoProfile` ~213 ms (no profile loader changes in 3.1.x).
 
 ## Static analysis
 
@@ -109,6 +109,7 @@ Reference results on the audit machine (PowerShell 7.6.11):
 - **PSScriptAnalyzer 1.25.0** is installed from the official GitHub release into the local ignored module folder and run against all **86** project-owned PowerShell files with `PSScriptAnalyzerSettings.psd1` (documented exclusions for intentional interactive `Write-Host` UI, legacy command names, best-effort empty catches, compatibility parameters, etc.).
   - 3.1.0 review: 1,118 initial findings (778 Warning, 340 Information, 0 Error); genuine issues fixed; final with settings: 0 findings over 81 files.
   - 3.1.1 review: one new warning (`PSUseSupportsShouldProcess` from an internal preview parameter named `WhatIf` in `uninstall.ps1`) fixed by renaming the internal parameter; final with settings: **0 findings across 86 files**.
+  - 3.1.2 review (direct zip extraction helper/staging fix): final with settings: **0 findings across 86 files**.
   - Run locally: `Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1` (download PSScriptAnalyzer 1.25.0 separately if not installed; exclude local git-ignored third-party module folders when analyzing project-owned files).
 - `.github\workflows\ci.yml` runs a Windows matrix `windows-2022`/`windows-2025` x PowerShell 7 (`pwsh`) / Windows PowerShell 5.1 (`powershell`) for Pester, N13.CDriveManager and smart-cd, plus a `windows-2025 / bootstrap-iex` job for `Test-BootstrapCI.ps1`. Windows Server CI is a proxy for compatibility; it is not identical to Windows 10/11 client testing.
 

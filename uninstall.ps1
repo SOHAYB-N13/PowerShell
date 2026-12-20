@@ -186,6 +186,27 @@ function Test-N13UninstallArchivePathSafe {
     return $true
 }
 
+function Expand-N13UninstallZipArchive {
+    param([Parameter(Mandatory)][string]$ArchivePath, [Parameter(Mandatory)][string]$Destination)
+    if (-not (Test-Path -LiteralPath $Destination)) { $null = New-Item -ItemType Directory -Path $Destination -Force -ErrorAction Stop }
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    try {
+        foreach ($entry in $zip.Entries) {
+            $name = $entry.FullName.Replace('\', '/')
+            if ($name.EndsWith('/')) { continue }
+            if (-not (Test-N13UninstallArchivePathSafe -EntryName $name)) { throw 'Project archive contains an unsafe path.' }
+            $segments = @($name.Split('/') | Where-Object { $_ -ne '' })
+            if ($segments.Count -eq 0) { continue }
+            $targetDir = $Destination
+            for ($i = 0; $i -lt ($segments.Count - 1); $i++) { $targetDir = Join-Path $targetDir $segments[$i] }
+            if (-not (Test-Path -LiteralPath $targetDir)) { $null = New-Item -ItemType Directory -Path $targetDir -Force -ErrorAction Stop }
+            $targetFile = Join-Path $targetDir $segments[$segments.Count - 1]
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $targetFile, $true)
+        }
+    }
+    finally { $zip.Dispose() }
+}
+
 function Expand-N13UninstallProjectArchive {
     param(
         [Parameter(Mandatory)][string]$ArchivePath,
@@ -226,12 +247,8 @@ function Expand-N13UninstallProjectArchive {
     catch { throw ("Project archive is corrupt or malformed: {0}" -f $_.Exception.Message) }
     if ($entryCount -eq 0 -or -not $rootName) { throw 'Project archive is empty.' }
     $sha = $rootName.Substring('PowerShell-'.Length)
-    if (-not (Test-Path -LiteralPath $ExtractTo)) { $null = New-Item -ItemType Directory -Path $ExtractTo -Force -ErrorAction Stop }
-    $oldProgress = $ProgressPreference
-    $ProgressPreference = 'SilentlyContinue'
-    try { Expand-Archive -LiteralPath $ArchivePath -DestinationPath $ExtractTo -Force -ErrorAction Stop }
+    try { Expand-N13UninstallZipArchive -ArchivePath $ArchivePath -Destination $ExtractTo }
     catch { throw ("Project archive could not be extracted: {0}" -f $_.Exception.Message) }
-    finally { $ProgressPreference = $oldProgress }
     $root = Join-Path $ExtractTo $rootName
     foreach ($req in @('VERSION', 'Microsoft.PowerShell_profile.ps1', 'tools\Uninstall-Profile.ps1')) {
         if (-not (Test-Path -LiteralPath (Join-Path $root $req) -PathType Leaf)) {

@@ -67,7 +67,7 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
             New-Item -ItemType Directory -Path $dest -Force | Out-Null
             Set-Content -LiteralPath $outside -Value 'keep me'
             $manifest = [ordered]@{
-                name = 'N13.PowerShellProfile'; version = '3.1.1'; installedAt = (Get-Date).ToString('o'); destination = $dest
+                name = 'N13.PowerShellProfile'; version = '3.1.2'; installedAt = (Get-Date).ToString('o'); destination = $dest
                 files = [ordered]@{ '..\..\outside.txt' = 'ABC'; 'Microsoft.PowerShell_profile.ps1' = 'DEF' }
             }
             $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $dest '.n13-profile-manifest.json') -Encoding UTF8
