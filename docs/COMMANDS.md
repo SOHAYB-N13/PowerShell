@@ -93,8 +93,9 @@ Audit data location: `$HOME\Documents\PowerShell\UninstallAudit` by default, ove
 ## Profile and startup
 
 - `reload`: dot-sources `$PROFILE` and promotes new functions/aliases to global scope.
-- `backup-profile [-WhatIf]`: copies the profile and all runtime modules into `Backups\profile-backups\profile-<timestamp>-<id>` with `manifest.json` (SHA-256 per file), verifies each copy, keeps the newest 10 backups, never overwrites an existing backup.
-- `Restore-ProfileBackup [-BackupPath] [-BackupRoot] [-Destination] [-WhatIf]`: verifies every manifest hash before writing, copies replaced files to `Backups\pre-restore-<timestamp>`, verifies restored hashes.
+- `backup-profile [-WhatIf] [-BackupRoot <dir>]`: copies the profile and all runtime modules into `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\ProfileBackups\profile-<timestamp>-<id>` (override with `-BackupRoot`) with `manifest.json` (SHA-256 per file), verifies each copy, keeps the newest 10 backups, never overwrites an existing backup.
+- `Restore-ProfileBackup [-BackupPath] [-BackupRoot] [-Destination] [-WhatIf]`: verifies every manifest hash before writing, copies replaced files to `<backup root>\pre-restore-<timestamp>`, verifies restored hashes.
+- Private local data root: `%LOCALAPPDATA%\N13\PowerShellPrivate` (`Audit`, `Backups`, `Logs`, `LocalData`, `PrivateConfig`, `Recovery`). Nothing private belongs in the repository. Installer/uninstaller backups default to `...\Backups\Install` (`-BackupRoot` override).
 - `edit-profile`, `qa` / `quick-access`, `help-profile`.
 - `run-timer <25s|5m|3h|1h30m|2m30s|HH:MM:SS|bare minutes>`.
 - Startup commands (machine-specific): `N13-Download [-gui]`, `N13-Hack`, `roze [-Choice]`, `local`; `u` / `re` (alias `r`) confirmed shutdown/restart.

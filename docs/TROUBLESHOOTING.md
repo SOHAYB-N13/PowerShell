@@ -62,7 +62,7 @@ New backups write `dns_static.json`. Old backups are interpreted using `ipinterf
 
 ## Profile backup and restore
 
-`backup-profile` stores `Backups\profile-backups\profile-<timestamp>-<id>` with `manifest.json`; `Restore-ProfileBackup -WhatIf` previews, and restore rejects any backup whose SHA-256 manifest no longer matches.
+`backup-profile` stores `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\ProfileBackups\profile-<timestamp>-<id>` (override with `-BackupRoot`) with `manifest.json`; `Restore-ProfileBackup -WhatIf` previews, and restore rejects any backup whose SHA-256 manifest no longer matches. Replaced files are saved under `<backup root>\pre-restore-*`. Installer/uninstaller backups default to `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install`.
 
 ## Encrypted file says "Authentication failed" or "Unsupported ... version header"
 

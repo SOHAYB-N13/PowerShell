@@ -18,7 +18,7 @@ A modular, safety-focused PowerShell profile for Windows: a productive interacti
 - **System & network:** `sysinfo`, `disk`, `drive`, `myip`, `which`, `ports`, `ping-test`, `test-internet`, `speedtest`, `top` (real CPU% over bounded samples); `netreset` / `netreset-restore` with backups, confirmations, remote-session protection and DHCP-safe DNS restore; `netpri` with confirmation and verified `-Restore` rollback.
 - **Cleanup:** `Clear-CDriveSpace` (`N13.CDriveManager` 2.0) — safety-guarded C: cleanup/audit with dry-run, reports, central deletion policy, protected personal/Windows paths.
 - **App uninstaller:** `N13.AppUninstaller` — multi-source inventory (`apps`), plans (`appscan`, `rmapp -Plan`), verified removal with quarantine, registry backups, restore (`Restore-AURemoval`) and audit reports. Requires PowerShell 7 and an elevated session for removal.
-- **Backup/restore:** `backup-profile` copies the profile and all runtime modules into `Backups\profile-backups\profile-<timestamp>-<id>` with a SHA-256 manifest; `Restore-ProfileBackup` verifies every hash before restoring and saves replaced files first.
+- **Backup/restore:** `backup-profile` copies the profile and all runtime modules into `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\ProfileBackups\profile-<timestamp>-<id>` with a SHA-256 manifest; `Restore-ProfileBackup` verifies every hash before restoring and saves replaced files first.
 - **Copy/move/archives:** `x` (WinRAR; when `-p` is used WinRAR prompts interactively so no password appears in the process command line), `zip`, `Compare-Files`, `clean-temp` (accurate accounting, `-WhatIf`), `Find-File`, `Find-Text`, `Find-Large`, `Find-Old`.
 
 - **Performance/UX:** real CPU% sampling in `top` with bounded default samples; pruned reparse-safe search walker for `Find-*` and smart-cd; profile backup covers all runtime modules with verified restore (`Restore-ProfileBackup`).
@@ -44,7 +44,7 @@ pwsh -NoProfile -File .\tools\Install-Profile.ps1 -Destination 'D:\Profiles\Powe
 ```
 
 - Default destination: `$HOME\Documents\PowerShell` (PowerShell 7 current-user profile directory).
-- Existing files that differ are copied to `Backups\pre-install-<timestamp>` before being replaced.
+- Existing files that differ are copied to `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\pre-install-<timestamp>` (override with `-BackupRoot`) before being replaced.
 - Re-running the installer is idempotent (unchanged files are skipped). Use the same command to update.
 - Windows PowerShell 5.1 profile (`Documents\WindowsPowerShell`) is **not modified** by the installer.
 
@@ -79,8 +79,9 @@ dec secret.txt.n13enc
 # Update: re-run the installer (backs up locally changed files first)
 pwsh -NoProfile -File .\tools\Install-Profile.ps1
 
-# Uninstall: moves only files recorded in .n13-profile-manifest.json to Backups\uninstall-<timestamp>
-# and restores the latest pre-install backup. Unrelated files and UninstallAudit data are untouched.
+# Uninstall: moves only files recorded in .n13-profile-manifest.json to
+# %LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\uninstall-<timestamp>
+# and restores the latest pre-install backup. Unrelated files and private audit data are untouched.
 pwsh -NoProfile -File .\tools\Uninstall-Profile.ps1 -WhatIf
 pwsh -NoProfile -File .\tools\Uninstall-Profile.ps1
 ```
@@ -99,7 +100,7 @@ Details: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Security notes
 
-- **Never commit `UninstallAudit\` or `Backups\`:** when the repository lives inside a live profile directory, `UninstallAudit\` can contain quarantined application files and credentials. It is excluded by `.gitignore` and must stay out of Git. The user-level `N13AU_AUDIT_ROOT` environment variable should point outside the repository (for example `%LOCALAPPDATA%\N13\AppUninstaller\Audit`).
+- **Never commit `UninstallAudit\` or `Backups\`:** private local data is stored under `%LOCALAPPDATA%\N13\PowerShellPrivate\` (`Audit`, `Backups`, `Logs`, `LocalData`, `PrivateConfig`, `Recovery`), outside the repository. The user-level `N13AU_AUDIT_ROOT` environment variable points to `%LOCALAPPDATA%\N13\PowerShellPrivate\Audit`. Quarantined application data and credentials must never enter Git; defensive `.gitignore` entries remain in place.
 - Confirmations: `rmrf`, `netreset`, `pkill`, `u`/`re`, `D-Net`/`E-Net`, `netrestart`, `netpri`, `gpf`/`gundo`/`gclean`, `enc`/`dec` deletion options and AppUninstaller removal all prompt or support `-WhatIf`/`-Confirm`.
 - Network resets are refused automatically in RDP/SSH sessions unless `-AllowRemoteSession` is passed (adapter restart is then skipped).
 - `netreset-restore` restores only DNS entries recorded as static; DHCP-assigned DNS is reset to automatic.

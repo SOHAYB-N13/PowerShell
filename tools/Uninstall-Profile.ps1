@@ -4,16 +4,19 @@
     Safely uninstall files installed by Install-Profile.ps1.
 .DESCRIPTION
     Moves only files recorded in .n13-profile-manifest.json to
-    Backups\uninstall-<timestamp> (never deletes them). Unrelated files and
-    UninstallAudit/ personal data are never touched. If a pre-install backup
-    exists, its files are restored to their original places.
+    %LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\uninstall-<timestamp>
+    (never deletes them). Unrelated files and UninstallAudit/ personal data are
+    never touched. If a pre-install backup exists, its files are restored.
+.PARAMETER BackupRoot
+    Backup root used by Install-Profile.ps1 (defaults to the private user-data location).
 .EXAMPLE
     .\tools\Uninstall-Profile.ps1 -WhatIf
     .\tools\Uninstall-Profile.ps1
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param(
-    [string]$Destination = (Join-Path $HOME 'Documents\PowerShell')
+    [string]$Destination = (Join-Path $HOME 'Documents\PowerShell'),
+    [string]$BackupRoot = (Join-Path $env:LOCALAPPDATA 'N13\PowerShellPrivate\Backups\Install')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,10 +33,10 @@ foreach ($prop in @($manifest.Files.PSObject.Properties)) {
         throw "Refusing unsafe path in installation manifest: $rel"
     }
 }
-if (-not $PSCmdlet.ShouldProcess($Destination, ("Uninstall N13 profile files listed in manifest ({0} files); files are moved to Backups\uninstall-*" -f @($manifest.files.PSObject.Properties).Count))) { return }
+if (-not $PSCmdlet.ShouldProcess($Destination, ("Uninstall N13 profile files listed in manifest ({0} files); files are moved to {1}\uninstall-*" -f @($manifest.files.PSObject.Properties).Count, $BackupRoot))) { return }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$backupRoot = Join-Path (Join-Path $Destination 'Backups') ("uninstall-{0}" -f $stamp)
+$backupDir = Join-Path $BackupRoot ("uninstall-{0}" -f $stamp)
 $moved = 0; $missing = 0; $modified = 0
 
 foreach ($prop in @($manifest.files.PSObject.Properties)) {
@@ -43,7 +46,7 @@ foreach ($prop in @($manifest.files.PSObject.Properties)) {
     if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { $missing++; continue }
     $actual = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
     if ($actual -ne $expected) { $modified++ }
-    $bak = Join-Path $backupRoot $rel
+    $bak = Join-Path $backupDir $rel
     $bakDir = Split-Path -Parent $bak
     if (-not (Test-Path -LiteralPath $bakDir)) { $null = New-Item -ItemType Directory -Path $bakDir -Force }
     Move-Item -LiteralPath $dst -Destination $bak -Force
@@ -51,9 +54,8 @@ foreach ($prop in @($manifest.files.PSObject.Properties)) {
 }
 
 $restored = 0
-$backupsRoot = Join-Path $Destination 'Backups'
-if (Test-Path -LiteralPath $backupsRoot -PathType Container) {
-    $latestBackup = Get-ChildItem -LiteralPath $backupsRoot -Directory -Filter 'pre-install-*' -ErrorAction SilentlyContinue |
+if (Test-Path -LiteralPath $BackupRoot -PathType Container) {
+    $latestBackup = Get-ChildItem -LiteralPath $BackupRoot -Directory -Filter 'pre-install-*' -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending | Select-Object -First 1
     if ($latestBackup) {
         foreach ($f in @(Get-ChildItem -LiteralPath $latestBackup.FullName -Recurse -File -ErrorAction SilentlyContinue)) {
@@ -75,5 +77,5 @@ Remove-Item -LiteralPath $manifestPath -Force -ErrorAction SilentlyContinue
     ModifiedFiles   = $modified
     MissingFiles    = $missing
     RestoredFromPre = $restored
-    BackupRoot      = $backupRoot
+    BackupRoot      = $backupDir
 }

@@ -9,6 +9,7 @@ function Test-N13InstallThrows {
 Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
     It 'installs, is idempotent, backs up changed files, and uninstall restores without touching unrelated data' {
         $dest = Join-Path $env:TEMP ("n13-install-test-{0}" -f [guid]::NewGuid().ToString('N'))
+        $bkRoot = Join-Path $dest '_test_backups'
         $install = Join-Path $repoRoot 'tools\Install-Profile.ps1'
         $uninstall = Join-Path $repoRoot 'tools\Uninstall-Profile.ps1'
         try {
@@ -18,7 +19,7 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
             Set-Content -LiteralPath (Join-Path $dest 'UninstallAudit\keep.txt') -Value 'do-not-touch'
             Set-Content -LiteralPath (Join-Path $dest 'user-owned.txt') -Value 'mine'
 
-            $r1 = & $install -Destination $dest -Confirm:$false
+            $r1 = & $install -Destination $dest -BackupRoot $bkRoot -Confirm:$false
             ($r1.TotalFiles -gt 30) | Should Be $true
             ($r1.Updated -gt 30) | Should Be $true
             $r1.BackedUp | Should Be 1
@@ -30,19 +31,19 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
             (Get-FileHash -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1')).Hash | Should Be $srcHash
 
             # Second run: no changes, no new backup.
-            $r2 = & $install -Destination $dest -Confirm:$false
+            $r2 = & $install -Destination $dest -BackupRoot $bkRoot -Confirm:$false
             $r2.Updated | Should Be 0
             $r2.BackedUp | Should Be 0
 
             # Modify an installed file, re-run: backed up and restored to source version.
             Add-Content -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1') -Value '# local edit'
-            $r3 = & $install -Destination $dest -Confirm:$false
+            $r3 = & $install -Destination $dest -BackupRoot $bkRoot -Confirm:$false
             $r3.Updated | Should Be 1
             $r3.BackedUp | Should Be 1
             (Get-FileHash -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1')).Hash | Should Be $srcHash
 
             # Uninstall: manifest files moved to backup, pre-install modified profile restored, unrelated data untouched.
-            $u = & $uninstall -Destination $dest -Confirm:$false
+            $u = & $uninstall -Destination $dest -BackupRoot $bkRoot -Confirm:$false
             ($u.MovedToBackup -gt 30) | Should Be $true
             (Test-Path -LiteralPath (Join-Path $dest '.n13-profile-manifest.json')) | Should Be $false
             (Test-Path -LiteralPath (Join-Path $dest 'Modules\N13.CDriveManager\N13.CDriveManager.psd1')) | Should Be $false
@@ -59,6 +60,7 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
 
     It 'uninstall refuses unsafe paths in the manifest and leaves files untouched' {
         $dest = Join-Path $env:TEMP ("n13-install-unsafe-{0}" -f [guid]::NewGuid().ToString('N'))
+        $bkRoot = Join-Path $dest '_test_backups'
         $uninstall = Join-Path $repoRoot 'tools\Uninstall-Profile.ps1'
         $outside = Join-Path (Split-Path -Parent $dest) ("n13-outside-{0}.txt" -f [guid]::NewGuid().ToString('N'))
         try {
@@ -69,7 +71,7 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
                 files = [ordered]@{ '..\..\outside.txt' = 'ABC'; 'Microsoft.PowerShell_profile.ps1' = 'DEF' }
             }
             $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $dest '.n13-profile-manifest.json') -Encoding UTF8
-            $threw = Test-N13InstallThrows { & $uninstall -Destination $dest -Confirm:$false -ErrorAction Stop }
+            $threw = Test-N13InstallThrows { & $uninstall -Destination $dest -BackupRoot $bkRoot -Confirm:$false -ErrorAction Stop }
             $threw | Should Be $true
             (Test-Path -LiteralPath $outside) | Should Be $true
             (Test-Path -LiteralPath (Join-Path $dest '.n13-profile-manifest.json')) | Should Be $true

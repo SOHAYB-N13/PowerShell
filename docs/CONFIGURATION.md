@@ -51,7 +51,7 @@ In-memory `$script:SmartCdSettings` (edit before `reload` if desired): `Enabled`
 
 ## Profile backups
 
-- Default location: `<profile dir>\Backups\profile-backups\profile-<timestamp>-<id>\` (contains the profile, all runtime modules and `manifest.json`). `Restore-ProfileBackup` verifies hashes and saves replaced files under `Backups\pre-restore-<timestamp>`.
+    Default location: `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\ProfileBackups\profile-<timestamp>-<id>\` (contains the profile, all runtime modules and `manifest.json`; override with `-BackupRoot`). `Restore-ProfileBackup` verifies hashes and saves replaced files under `pre-restore-<timestamp>` in the backup root. Installer pre-install/uninstall backups default to `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install` (`-BackupRoot` override).
 
 ## Search & smart-cd
 

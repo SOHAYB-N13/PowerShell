@@ -1,5 +1,12 @@
-# Local user data and secrets - NEVER commit
+# Private user data is now stored outside the repository under %LOCALAPPDATA%\N13\PowerShellPrivate.
+# These defensive patterns prevent accidental re-introduction of private/local artifacts.
 UninstallAudit/
+PowerShellPrivate/
+Help/
+Backups/
+Logs/
+PrivateConfig/
+Recovery/
 Help/
 Backups/
 verification/

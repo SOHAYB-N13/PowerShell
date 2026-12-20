@@ -38,6 +38,13 @@ Security, reliability, startup-performance and documentation release based on th
 - Added `.gitignore`, README, MIT LICENSE, SECURITY, CONTRIBUTING and docs.
 - Added Pester test suite (`tests\`), startup measurement script, installer/uninstaller (`tools\`), and a Windows CI workflow (`.github\workflows\ci.yml`, not yet run remotely).
 
+### Publication preparation (repository/private-data separation)
+
+- Private local data moved out of the repository into `%LOCALAPPDATA%\N13\PowerShellPrivate\` (`Audit`, `Backups`, `Logs`, `LocalData`, `PrivateConfig`, `Recovery`): verified 1,801-file UninstallAudit copy, audit reports, verification evidence, legacy backups and profile `.bak` files, generated Help cache, private notes, legacy `Scripts` harnesses and inert `powershell.config.json`.
+- `N13AU_AUDIT_ROOT` updated to `%LOCALAPPDATA%\N13\PowerShellPrivate\Audit`; original repository audit data verified before removal; ACL-protected residual quarantine files preserved under `Recovery\UninstallAuditResidual`.
+- `backup-profile`/`Restore-ProfileBackup` and `tools\Install-Profile.ps1`/`Uninstall-Profile.ps1` now default backups to `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups` (`-BackupRoot` override) instead of writing private backups into the profile/repository directory.
+- `.gitignore` kept as defensive protection; repository working tree contains only public project files plus local git-ignored third-party modules (kept in place for compatibility).
+
 ### Phase 1 completion additions (2026-12-20)
 
 - Audit data (`UninstallAudit\`) copied and SHA-256 verified to `%LOCALAPPDATA%\N13\AppUninstaller\Audit`; user-level `N13AU_AUDIT_ROOT` configured; original preserved intact.

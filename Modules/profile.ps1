@@ -78,7 +78,7 @@ function backup-profile {
         Backups\profile-backups\profile-<timestamp>-<id>\ together with manifest.json
         (SHA-256 per file). Never overwrites an existing backup; keeps the newest 10.
     .PARAMETER BackupRoot
-        Override backup root (used by tests; defaults to Backups\profile-backups next to the profile).
+        Override backup root (defaults to %LOCALAPPDATA%\N13\PowerShellPrivate\Backups\ProfileBackups, outside the repository).
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param(
@@ -87,7 +87,8 @@ function backup-profile {
     )
     if (-not (Test-Path -LiteralPath $ProfilePath -PathType Leaf)) { Write-Error "Profile file not found: $ProfilePath"; return }
     $profileRoot = Split-Path -Parent $ProfilePath
-    if (-not $BackupRoot) { $BackupRoot = Join-Path $profileRoot 'Backups\profile-backups' }
+    $privateBase = Join-Path $env:LOCALAPPDATA 'N13\PowerShellPrivate\Backups'
+    if (-not $BackupRoot) { $BackupRoot = Join-Path $privateBase 'ProfileBackups' }
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $backupDir = Join-Path $BackupRoot ("profile-{0}-{1}" -f $stamp, ([guid]::NewGuid().ToString('N').Substring(0, 6)))
     if (-not $PSCmdlet.ShouldProcess($backupDir, "Back up profile and runtime modules from $profileRoot")) { return }
@@ -145,8 +146,7 @@ function Restore-ProfileBackup {
     )
     if (-not $BackupPath) {
         if (-not $BackupRoot) {
-            $destGuess = if ($Destination) { $Destination } else { Split-Path -Parent $PROFILE }
-            $BackupRoot = Join-Path $destGuess 'Backups\profile-backups'
+            $BackupRoot = Join-Path $env:LOCALAPPDATA 'N13\PowerShellPrivate\Backups\ProfileBackups'
         }
         $latest = Get-ChildItem -LiteralPath $BackupRoot -Directory -Filter 'profile-*' -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending | Select-Object -First 1
@@ -155,6 +155,7 @@ function Restore-ProfileBackup {
     }
     if (-not (Test-Path -LiteralPath $BackupPath -PathType Container)) { Write-Error "Backup not found: $BackupPath"; return }
     if (-not $Destination) { $Destination = Split-Path -Parent $PROFILE }
+    if (-not $BackupRoot) { $BackupRoot = Split-Path -Parent $BackupPath }
     $manifestPath = Join-Path $BackupPath 'manifest.json'
     if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { Write-Error "Backup manifest missing: $manifestPath"; return }
     try { $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop }
@@ -171,8 +172,8 @@ function Restore-ProfileBackup {
         if ($hash -ne [string]$prop.Value) { Write-Error "Backup integrity check failed for $rel"; return }
     }
 
-    if (-not $PSCmdlet.ShouldProcess($Destination, ("Restore {0} verified file(s) from {1} (current files saved to Backups\pre-restore-*)" -f $entries.Count, $BackupPath))) { return }
-    $preRestore = Join-Path (Join-Path $Destination 'Backups') ("pre-restore-{0}" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    if (-not $PSCmdlet.ShouldProcess($Destination, ("Restore {0} verified file(s) from {1} (current files saved under {2}\pre-restore-*)" -f $entries.Count, $BackupPath, $BackupRoot))) { return }
+    $preRestore = Join-Path $BackupRoot ("pre-restore-{0}" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
     $restored = 0
     foreach ($prop in $entries) {
         $rel = [string]$prop.Name

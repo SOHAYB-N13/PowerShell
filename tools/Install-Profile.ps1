@@ -5,12 +5,14 @@
 .DESCRIPTION
     Copies the profile entry point and the project's runtime modules into a
     user-scope PowerShell profile directory (default: Documents\PowerShell).
-    Existing, differing files are backed up first under Backups\pre-install-<timestamp>.
+    Existing, differing files are backed up first under %LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\pre-install-<timestamp>.
     No administrator rights, registry changes or third-party modules are needed.
     The operation is idempotent: unchanged files are skipped.
 .PARAMETER Destination
     Profile directory to install into. Defaults to $HOME\Documents\PowerShell.
     Tests pass a temporary directory here.
+.PARAMETER BackupRoot
+    Where pre-install backups are written (outside the repository by default).
 .EXAMPLE
     .\tools\Install-Profile.ps1 -WhatIf
     .\tools\Install-Profile.ps1
@@ -18,7 +20,8 @@
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param(
     [string]$Destination = (Join-Path $HOME 'Documents\PowerShell'),
-    [string]$Source = (Split-Path -Parent $PSScriptRoot)
+    [string]$Source = (Split-Path -Parent $PSScriptRoot),
+    [string]$BackupRoot = (Join-Path $env:LOCALAPPDATA 'N13\PowerShellPrivate\Backups\Install')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,7 +63,7 @@ if (-not (Test-Path -LiteralPath $Destination)) {
 }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$backupRoot = Join-Path (Join-Path $Destination 'Backups') ("pre-install-{0}" -f $stamp)
+$backupDir = Join-Path $BackupRoot ("pre-install-{0}" -f $stamp)
 $manifestPath = Join-Path $Destination '.n13-profile-manifest.json'
 
 $manifestFiles = [ordered]@{}
@@ -78,7 +81,7 @@ foreach ($rel in $files) {
         $dstHash = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
         if ($dstHash -eq $srcHash) { $needCopy = $false; $unchanged++ }
         elseif (-not $sameRoot) {
-            $bak = Join-Path $backupRoot $rel
+            $bak = Join-Path $backupDir $rel
             $bakDir = Split-Path -Parent $bak
             if (-not (Test-Path -LiteralPath $bakDir)) { $null = New-Item -ItemType Directory -Path $bakDir -Force }
             Copy-Item -LiteralPath $dst -Destination $bak -Force
@@ -111,6 +114,6 @@ if (-not $sameRoot) {
     Updated     = $updated
     Unchanged   = $unchanged
     BackedUp    = $backedUp
-    BackupRoot  = $(if ($backedUp -gt 0) { $backupRoot } else { $null })
+    BackupRoot  = $(if ($backedUp -gt 0) { $backupDir } else { $null })
     Manifest    = $manifestPath
 }
