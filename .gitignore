@@ -1,0 +1,33 @@
+# Local user data and secrets - NEVER commit
+UninstallAudit/
+Help/
+Backups/
+verification/
+audit/
+.workbuddy-ai/
+*.bak
+*.bak-*
+.n13-profile-manifest.json
+
+# Legacy local validation harnesses / dead scripts (not part of the published project)
+Scripts/
+
+# Third-party modules (install via PowerShell Gallery; not vendored)
+Modules/Microsoft.WinGet.Client/
+Modules/Microsoft.WinGet.CommandNotFound/
+Modules/ps2exe/
+Modules/PSWindowsUpdate/
+
+# Local configuration / generated files
+powershell.config.json
+*.local.psd1
+*.local.json
+*.log
+
+# Python / OS / editors
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  powershell-7:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pester suite (PowerShell 7)
+        run: pwsh -NoLogo -NoProfile -File ./tests/Run-Tests.ps1
+      - name: N13.CDriveManager tests
+        run: pwsh -NoLogo -NoProfile -File ./Modules/N13.CDriveManager/Tests/Run-N13Tests.ps1
+      - name: smart-cd tests
+        run: pwsh -NoLogo -NoProfile -File ./Modules/tests/smart-cd.tests.ps1
+
+  windows-powershell-5-1:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pester suite (Windows PowerShell 5.1)
+        run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./tests/Run-Tests.ps1

@@ -1,0 +1,54 @@
+﻿#Requires -Version 5.1
+$repoRoot = Split-Path -Parent $PSScriptRoot
+
+Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
+    It 'installs, is idempotent, backs up changed files, and uninstall restores without touching unrelated data' {
+        $dest = Join-Path $env:TEMP ("n13-install-test-{0}" -f [guid]::NewGuid().ToString('N'))
+        $install = Join-Path $repoRoot 'tools\Install-Profile.ps1'
+        $uninstall = Join-Path $repoRoot 'tools\Uninstall-Profile.ps1'
+        try {
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1') -Value '# existing user profile'
+            New-Item -ItemType Directory -Path (Join-Path $dest 'UninstallAudit') -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $dest 'UninstallAudit\keep.txt') -Value 'do-not-touch'
+            Set-Content -LiteralPath (Join-Path $dest 'user-owned.txt') -Value 'mine'
+
+            $r1 = & $install -Destination $dest -Confirm:$false
+            ($r1.TotalFiles -gt 30) | Should Be $true
+            ($r1.Updated -gt 30) | Should Be $true
+            $r1.BackedUp | Should Be 1
+            (Test-Path -LiteralPath (Join-Path $dest '.n13-profile-manifest.json')) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest 'Modules\N13.CDriveManager\N13.CDriveManager.psd1')) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest 'Modules\N13.AppUninstaller\N13.AppUninstaller.psd1')) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest 'Modules\AppUninstaller\00-core.ps1')) | Should Be $true
+            $srcHash = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'Microsoft.PowerShell_profile.ps1')).Hash
+            (Get-FileHash -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1')).Hash | Should Be $srcHash
+
+            # Second run: no changes, no new backup.
+            $r2 = & $install -Destination $dest -Confirm:$false
+            $r2.Updated | Should Be 0
+            $r2.BackedUp | Should Be 0
+
+            # Modify an installed file, re-run: backed up and restored to source version.
+            Add-Content -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1') -Value '# local edit'
+            $r3 = & $install -Destination $dest -Confirm:$false
+            $r3.Updated | Should Be 1
+            $r3.BackedUp | Should Be 1
+            (Get-FileHash -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1')).Hash | Should Be $srcHash
+
+            # Uninstall: manifest files moved to backup, pre-install modified profile restored, unrelated data untouched.
+            $u = & $uninstall -Destination $dest -Confirm:$false
+            ($u.MovedToBackup -gt 30) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest '.n13-profile-manifest.json')) | Should Be $false
+            (Test-Path -LiteralPath (Join-Path $dest 'Modules\N13.CDriveManager\N13.CDriveManager.psd1')) | Should Be $false
+            (Test-Path -LiteralPath (Join-Path $dest 'UninstallAudit\keep.txt')) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest 'user-owned.txt')) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1')) | Should Be $true
+            (Get-Content -LiteralPath (Join-Path $dest 'Microsoft.PowerShell_profile.ps1') -Raw) | Should Match '# local edit'
+            ($u.BackupRoot.Length -gt 0 -and (Test-Path -LiteralPath $u.BackupRoot)) | Should Be $true
+        }
+        finally {
+            Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
