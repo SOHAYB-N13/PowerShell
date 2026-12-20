@@ -147,24 +147,106 @@ function sysinfo {
     Write-Host ""
 }
 
-function top {
-    param([int]$refresh = 2, [int]$count = 15)
-    
-    Write-Host "=== Top Processes by CPU (Press Ctrl+C to exit) ===" -ForegroundColor Cyan
-    
-    try {
-        while ($true) {
-            Clear-Host
-            Write-Host "=== Top Processes (Press Ctrl+C to exit) ===" -ForegroundColor Cyan
-            
-            Get-Process | Sort-Object CPU -Descending | Select-Object -First $count |
-            Format-Table Id, ProcessName,
-                @{N="CPU(s)";E={[math]::Round($_.CPU,2)}},
-                @{N="Memory(MB)";E={[math]::Round($_.WorkingSet64/1MB,2)}} -AutoSize
-            
-            Start-Sleep -Seconds $refresh
+function Get-N13ProcessCpuSample {
+    <# Snapshot of process CPU time (seconds) and memory for delta-based utilization sampling. #>
+    [CmdletBinding()]
+    param()
+    $sample = @{}
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+        try {
+            $cpu = $p.CPU
+            if ($null -eq $cpu) { continue }
+            $startTicks = $null
+            try { $startTicks = $p.StartTime.ToUniversalTime().Ticks } catch { }
+            $sample[[int]$p.Id] = [pscustomobject]@{
+                Id           = [int]$p.Id
+                ProcessName  = [string]$p.ProcessName
+                CpuSeconds   = [double]$cpu
+                StartTicks   = $startTicks
+                MemoryMB     = [math]::Round($p.WorkingSet64 / 1MB, 1)
+            }
         }
-    } catch {
+        catch { }
+    }
+    return $sample
+}
+
+function Get-N13CpuUsageTable {
+    <#
+    .SYNOPSIS
+        Pure helper: computes per-process CPU utilization (%) from two samples.
+    .DESCRIPTION
+        CPU% = delta CPU seconds / (elapsed seconds * logical processors) * 100.
+        Processes that exited, were reused (different StartTime) or are inaccessible
+        are omitted safely.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][hashtable]$Before,
+        [Parameter(Mandatory)][hashtable]$After,
+        [Parameter(Mandatory)][double]$ElapsedSeconds,
+        [int]$LogicalProcessors = 1,
+        [int]$Top = 15
+    )
+    if ($ElapsedSeconds -le 0) { return @() }
+    $capacity = $ElapsedSeconds * [Math]::Max(1, $LogicalProcessors)
+    $rows = foreach ($entry in $After.GetEnumerator()) {
+        $a = $entry.Value
+        $b = $Before[$entry.Key]
+        if (-not $b) { continue }
+        if ($b.StartTicks -and $a.StartTicks -and $b.StartTicks -ne $a.StartTicks) { continue }
+        $delta = [double]$a.CpuSeconds - [double]$b.CpuSeconds
+        if ($delta -lt 0) { continue }
+        [pscustomobject]@{
+            Id          = $a.Id
+            ProcessName = $a.ProcessName
+            'CPU(%)'    = [math]::Round(($delta / $capacity) * 100, 1)
+            'Memory(MB)' = $a.MemoryMB
+        }
+    }
+    return @($rows | Sort-Object -Property 'CPU(%)' -Descending | Select-Object -First $Top)
+}
+
+function top {
+    <#
+    .SYNOPSIS
+        Show top processes by real CPU utilization measured over a sampling interval.
+    .PARAMETER refresh
+        Seconds between two CPU samples (default 2).
+    .PARAMETER count
+        Number of processes to display (default 15).
+    .PARAMETER Samples
+        Number of samples before exiting (default 10). Use -Continuous for the old until-Ctrl+C behavior.
+    .PARAMETER Continuous
+        Keep sampling until Ctrl+C (explicit opt-in; no implicit unbounded polling).
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, 60)][int]$refresh = 2,
+        [ValidateRange(1, 200)][int]$count = 15,
+        [ValidateRange(1, 10000)][int]$Samples = 10,
+        [switch]$Continuous
+    )
+
+    $cpuCount = [Math]::Max(1, [Environment]::ProcessorCount)
+    $sampleNumber = 0
+    try {
+        while ($Continuous -or $sampleNumber -lt $Samples) {
+            $sampleNumber++
+            $before = Get-N13ProcessCpuSample
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds $refresh
+            $sw.Stop()
+            $after = Get-N13ProcessCpuSample
+            $rows = @(Get-N13CpuUsageTable -Before $before -After $after -ElapsedSeconds $sw.Elapsed.TotalSeconds -LogicalProcessors $cpuCount -Top $count)
+
+            Clear-Host
+            Write-Host ("=== Top Processes by CPU (sample {0}{1}, {2}s window, {3} logical CPUs) ===" -f $sampleNumber, $(if ($Continuous) { '' } else { "/$Samples" }), $refresh, $cpuCount) -ForegroundColor Cyan
+            $rows | Format-Table Id, ProcessName, 'CPU(%)', 'Memory(MB)' -AutoSize | Out-Host
+            if (-not $Continuous -and $sampleNumber -ge $Samples) { break }
+        }
+    }
+    catch {
         Write-Host "`nExited top view" -ForegroundColor Yellow
     }
 }

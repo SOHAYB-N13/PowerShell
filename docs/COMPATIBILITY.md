@@ -9,8 +9,8 @@ Tested on Windows 11 Pro 26H1 (build 10.0.28000.3782, x64) with PowerShell 7.6.1
 | `Modules\timer.ps1` | Yes | Yes | ASCII, verified in both editions |
 | `Modules\files.ps1`, `search.ps1`, `utilities.ps1`, `crypto.ps1`, `ram-tools.ps1` | Yes | Yes (tests pass in 5.1) | Saved UTF-8 BOM for 5.1 parsing |
 | `Modules\system.ps1`, `profile.ps1`, `network.ps1`, `network-priority.ps1`, `network-reset.ps1`, `clipboard.ps1`, `git.ps1`, `help.ps1`, `admin.ps1`, `startup.ps1` | Yes | Syntax parses; not part of automated 5.1 assertions | Saved UTF-8 BOM |
-| `Modules\smart-cd.ps1` | Yes (`ForEach-Object -Parallel`) | Sequential fallback implemented; not in 5.1 test run | Index scan on 5.1 is slower |
-| `N13.CDriveManager` 2.0 | Yes (109/109 module tests pass) | Manifest declares 5.1; not part of automated 5.1 suite | Full suite runs on PS7 |
+| `Modules\smart-cd.ps1` | Yes (`ForEach-Object -Parallel`) | Yes (pruned sequential fallback; 20/20 tests pass in 5.1) | Index scan on 5.1 is slower |
+| `N13.CDriveManager` 2.0 | Yes (109/109 module tests pass) | Manifest declares 5.1; lazy-load and parser covered by Pester; full 109-assertion suite runs on PS7 only | Full suite runs on PS7 |
 | `N13.AppUninstaller` 3.0 | Yes (requires PowerShell 7.0+) | No | Manifest blocks; `Process.Kill(true)` fallback included |
 | `Modules\N13.AppUninstaller` auto-load | Yes | No | Depends on PS7 module semantics |
 

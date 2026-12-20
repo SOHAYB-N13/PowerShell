@@ -45,6 +45,12 @@
 
 `reload` dot-sources `$PROFILE` and then promotes functions/aliases from the reload function's local scope to global scope (skipping module-provided functions), so updated definitions take effect in the current session.
 
+- `N13.CDriveManager` is imported lazily by the proxies in `Modules\cleanup.ps1`; `Modules\elevation.ps1` provides `Get-N13ElevationPayload` / `Start-N13ElevatedPowerShell` (`-EncodedCommand`, no string `-Command`, supports `-WhatIf`), used by `netpri`.
+- Search (`Modules\search.ps1`) and smart-cd use pruned directory walkers (`Get-N13PrunedFiles`, inline walker in `Build-FolderIndex`) that skip excluded directories before descending, skip reparse points, and tolerate access denied.
+- `Modules\profile.ps1` owns `reload`, `edit-profile`, `backup-profile` (profile + runtime modules + SHA-256 manifest) and `Restore-ProfileBackup` (verify-before-write, pre-restore backup).
+- `netpri` stores checksummed metric backups and restores only metrics it can prove it changed (by `InterfaceGuid` + expected current metric).
+- After loading, the main profile removes loader-only global variables; loose topic modules are still dot-sourced to preserve command compatibility.
+
 ## Startup measurement
 
 See `tests\Measure-Startup.ps1` and `docs\TESTING.md`. Lazy loading and interactive-only UI reduced non-interactive startup overhead from ~1.15 s to ~0.30 s (measured on the audit machine).

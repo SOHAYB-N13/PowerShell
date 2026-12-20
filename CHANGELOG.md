@@ -38,6 +38,20 @@ Security, reliability, startup-performance and documentation release based on th
 - Added `.gitignore`, README, MIT LICENSE, SECURITY, CONTRIBUTING and docs.
 - Added Pester test suite (`tests\`), startup measurement script, installer/uninstaller (`tools\`), and a Windows CI workflow (`.github\workflows\ci.yml`, not yet run remotely).
 
+### Phase 1 completion additions (2026-12-20)
+
+- Audit data (`UninstallAudit\`) copied and SHA-256 verified to `%LOCALAPPDATA%\N13\AppUninstaller\Audit`; user-level `N13AU_AUDIT_ROOT` configured; original preserved intact.
+- Crypto v2 hardening: explicit rejection of corrupted/unknown `N13ENC*` version headers, key-material zeroing, adversarial tests (tag/header/salt/IV/truncation/malformed/large payload/legacy v1).
+- `x` no longer places a password value on the WinRAR command line (`-p` prompts interactively instead; `-p` value is ignored with a warning). `Get-N13WinRarArguments` helper added.
+- `top` now measures real CPU utilization from two process samples, skips exited/reused processes, defaults to 10 samples (`-Samples`, `-Continuous` opt-in) instead of implicit unbounded polling.
+- `netpri` saves a checksummed metric backup before changes and supports `netpri -Restore [-BackupPath]`; restore only reverts interfaces whose current metric still matches the value applied. Backup directory override: `N13_NETPRI_BACKUP_DIR`.
+- `backup-profile` now backs up the profile + all runtime modules with a verified SHA-256 manifest, keeps 10 newest, never overwrites; new `Restore-ProfileBackup` verifies integrity and saves replaced files first.
+- Shared elevation helper `Modules\elevation.ps1` (`Get-N13ElevationPayload`, `Start-N13ElevatedPowerShell`) using `-EncodedCommand`; used by `netpri`. Other elevation paths remain documented.
+- Search pruning: `Get-N13PrunedFiles` prunes excluded directories before descending, skips reparse points/hidden entries, handles access-denied folders; used by `Find-File`, `Find-Text`, `Find-Large`, `Find-Old`; smart-cd `Build-FolderIndex` pruned walker + PS 5.1 `IndexOf` compatibility fix.
+- Loader removes load-only global variables at the end of profile loading.
+- Installer/uninstaller: manifest path-traversal validation added; installation list includes `elevation.ps1`.
+- New tests: crypto adversarial, WinRAR args, top CPU helper, elevation payload, netpri backup/restore logic, complete backup/restore, search pruning, installer unsafe manifest, disposable HKCU AppUninstaller fixture discovery/plan/cleanup.
+
 ### Removed
 
 - No-op `Import-Module Terminal-Icons` call.

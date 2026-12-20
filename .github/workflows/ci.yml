@@ -22,3 +22,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Pester suite (Windows PowerShell 5.1)
         run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./tests/Run-Tests.ps1
+      - name: smart-cd tests (Windows PowerShell 5.1)
+        run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./Modules/tests/smart-cd.tests.ps1

@@ -14,6 +14,7 @@ The profile works with built-in defaults and intentionally has no mandatory conf
 | `EDITOR` | `edit-profile` | Editor command (arguments separated by the first whitespace); defaults to `notepad.exe`. |
 | `VIRTUAL_ENV` | `prompt` | Shows the active Python virtualenv name. |
 | `N13_CDRIVE_ELEVATED` | `N13.CDriveManager` elevation helper | Internal recursion guard for elevated child processes. |
+| `N13_NETPRI_BACKUP_DIR` | `netpri` (`network-priority.ps1`) | Override directory for metric backups (default `%LOCALAPPDATA%\N13\NetPriority`). |
 
 ## Preferences and shell settings
 
@@ -42,6 +43,20 @@ In-memory `$script:SmartCdSettings` (edit before `reload` if desired): `Enabled`
 
 - Backups/logs: `%LOCALAPPDATA%\N13NetReset\NetworkReset_Backup_<timestamp>\`.
 - Preserved adapters/patterns are defined in `Modules\network-reset.ps1` (`$script:NetResetPreservePattern`) — virtual/VPN/hypervisor adapters are never disabled.
+
+## Network priority (`netpri`)
+
+- Metric backups: `%LOCALAPPDATA%\N13\NetPriority\metric-backup-<timestamp>-<id>.json` (override with `N13_NETPRI_BACKUP_DIR`). Backups contain `InterfaceGuid`, `InterfaceAlias`, `OldMetric`, `NewMetric`, `CreatedUtc` and a SHA-256 checksum.
+- `netpri -Restore` restores only adapters still carrying the metric netpri applied; missing adapters and independently changed metrics are skipped and reported.
+
+## Profile backups
+
+- Default location: `<profile dir>\Backups\profile-backups\profile-<timestamp>-<id>\` (contains the profile, all runtime modules and `manifest.json`). `Restore-ProfileBackup` verifies hashes and saves replaced files under `Backups\pre-restore-<timestamp>`.
+
+## Search & smart-cd
+
+- `Find-File`/`Find-Text`/`Find-Large`/`Find-Old` prune excluded directories (`node_modules`, `.git`, `bin`, `obj`, etc. for Find-File/Text) before descending, skip reparse points and hidden entries, and ignore access-denied folders. Ctrl+C stops a scan.
+- `smart-cd` uses the same pruning approach; its settings remain in `Modules\smart-cd.ps1` (`$script:SmartCdSettings`).
 
 ## Machine-specific startup commands
 

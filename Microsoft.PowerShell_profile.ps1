@@ -11,6 +11,7 @@ $script:N13InteractiveConsole = ($Host.Name -eq 'ConsoleHost') -and
 
 $modules = @(
     "console.ps1",
+    "elevation.ps1",
     "navigation.ps1",
     "smart-cd.ps1",
     "files.ps1",
@@ -421,4 +422,7 @@ if (-not (Test-Path -LiteralPath 'Function:\get-largest')) {
         }
     }
 }
+
+# Keep the global namespace tidy: drop loader-only variables (state/commands stay).
+Remove-Variable -Name modulePath, modules, module, moduleFile, missingModules, psrl, faUtf8, faOpts, faDelims, faChar, pythonCandidates, pythonExe -Scope Global -ErrorAction SilentlyContinue
 

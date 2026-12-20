@@ -47,6 +47,23 @@ New backups write `dns_static.json`. Old backups are interpreted using `ipinterf
 
 `tests\Measure-Startup.ps1` reports medians. Heavy modules are lazy; if startup is slow, check for third-party profile files in `Documents\PowerShell\profile.ps1` (not managed by this project), antivirus scanning, or run `pwsh -NoLogo -NoProfile -Command` timing as a baseline.
 
-## Encrypted file says "Authentication failed"
+## `netpri` rollback
+
+- Apply a plan with `netpri`; a checksummed backup is saved under `%LOCALAPPDATA%\N13\NetPriority`.
+- Preview restore with `netpri -Restore -WhatIf`, then run `netpri -Restore` (or `-BackupPath <file>`). Interfaces are matched by `InterfaceGuid`; only metrics still equal to the value netpri set are restored. Missing adapters or metrics changed elsewhere are skipped and reported.
+
+## `top` shows percentages instead of cumulative CPU seconds
+
+`top` samples process CPU time twice over `-refresh` seconds and displays `CPU(%)` relative to total logical CPU capacity. It exits after `-Samples` (default 10); use `-Continuous` to run until Ctrl+C.
+
+## WinRAR extraction asks for the password
+
+`x` no longer passes a password value on the WinRAR command line. Pass `-p` (any value) and type the password when WinRAR prompts. Non-interactive password extraction is not supported; use another tool for unattended extraction.
+
+## Profile backup and restore
+
+`backup-profile` stores `Backups\profile-backups\profile-<timestamp>-<id>` with `manifest.json`; `Restore-ProfileBackup -WhatIf` previews, and restore rejects any backup whose SHA-256 manifest no longer matches.
+
+## Encrypted file says "Authentication failed" or "Unsupported ... version header"
 
 The password is wrong or the `.n13enc` file was modified/corrupted. v2 files include an HMAC-SHA256 tag. Legacy v1 files have no integrity check and are decrypted on a best-effort basis.

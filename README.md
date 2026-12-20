@@ -15,10 +15,14 @@ A modular, safety-focused PowerShell profile for Windows: a productive interacti
 - **Navigation:** `cd` smart search with index/cache (`cd -Refresh`, `cdf`, `jump`, `goto`), quick folders (`docs`, `downloads`, `projects`), `get-largest`.
 - **Files & search:** `ll`, `tree`, `zip`, `x` (WinRAR), `rmrf` (strictly validated recursive delete with `-WhatIf`/confirmation), `clean-temp` (accurate accounting, `-WhatIf`), `Find-File`, `Find-Text`, `Find-Large`, `Find-Old`.
 - **Git shortcuts:** `gs`, `ga`, `gc`, `gp`, `gpl`, `glog`, plus confirmed `gpf`, `gundo`, `gclean`.
-- **System & network:** `sysinfo`, `disk`, `drive`, `myip`, `which`, `ports`, `ping-test`, `test-internet`, `speedtest`; `netreset` / `netreset-restore` with backups, confirmations, remote-session protection and DHCP-safe DNS restore; `netpri` with confirmation.
+- **System & network:** `sysinfo`, `disk`, `drive`, `myip`, `which`, `ports`, `ping-test`, `test-internet`, `speedtest`, `top` (real CPU% over bounded samples); `netreset` / `netreset-restore` with backups, confirmations, remote-session protection and DHCP-safe DNS restore; `netpri` with confirmation and verified `-Restore` rollback.
 - **Cleanup:** `Clear-CDriveSpace` (`N13.CDriveManager` 2.0) — safety-guarded C: cleanup/audit with dry-run, reports, central deletion policy, protected personal/Windows paths.
 - **App uninstaller:** `N13.AppUninstaller` — multi-source inventory (`apps`), plans (`appscan`, `rmapp -Plan`), verified removal with quarantine, registry backups, restore (`Restore-AURemoval`) and audit reports. Requires PowerShell 7 and an elevated session for removal.
-- **Encryption:** `enc` / `dec` / `keygen` — password-based AES-256-CBC + HMAC-SHA256 (v2 authenticated format; legacy v1 files still decrypt).
+- **Backup/restore:** `backup-profile` copies the profile and all runtime modules into `Backups\profile-backups\profile-<timestamp>-<id>` with a SHA-256 manifest; `Restore-ProfileBackup` verifies every hash before restoring and saves replaced files first.
+- **Copy/move/archives:** `x` (WinRAR; when `-p` is used WinRAR prompts interactively so no password appears in the process command line), `zip`, `Compare-Files`, `clean-temp` (accurate accounting, `-WhatIf`), `Find-File`, `Find-Text`, `Find-Large`, `Find-Old`.
+
+- **Performance/UX:** real CPU% sampling in `top` with bounded default samples; pruned reparse-safe search walker for `Find-*` and smart-cd; profile backup covers all runtime modules with verified restore (`Restore-ProfileBackup`).
+- **Encryption:** `enc` / `dec` / `keygen` — password-based PBKDF2-SHA256 (150k) + AES-256-CBC + HMAC-SHA256 (v2 authenticated format; legacy v1 files still decrypt; unknown/corrupted `N13ENC*` headers are rejected). Key material byte arrays are cleared after use; .NET string limitations documented. Not independently audited.
 - **Utilities:** `weather`, `calc`, `hash`, base64/url helpers, `gen-password` (CSPRNG), `gen-ssh-key`, `vsc`/`vsf` (VS Code auto-detection), `run-timer`, clipboard helpers.
 - **Persian/Unicode:** UTF-8 console/output encoding and Persian punctuation word delimiters. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the documented RTL rendering limitation.
 
@@ -95,7 +99,7 @@ Details: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Security notes
 
-- **Never commit `UninstallAudit\` or `Backups\`:** when the repository lives inside a live profile directory, `UninstallAudit\` can contain quarantined application files and credentials. It is excluded by `.gitignore` and must stay out of Git. Override the audit root with `N13AU_AUDIT_ROOT` (for example `%LOCALAPPDATA%\N13\AppUninstaller\Audit`).
+- **Never commit `UninstallAudit\` or `Backups\`:** when the repository lives inside a live profile directory, `UninstallAudit\` can contain quarantined application files and credentials. It is excluded by `.gitignore` and must stay out of Git. The user-level `N13AU_AUDIT_ROOT` environment variable should point outside the repository (for example `%LOCALAPPDATA%\N13\AppUninstaller\Audit`).
 - Confirmations: `rmrf`, `netreset`, `pkill`, `u`/`re`, `D-Net`/`E-Net`, `netrestart`, `netpri`, `gpf`/`gundo`/`gclean`, `enc`/`dec` deletion options and AppUninstaller removal all prompt or support `-WhatIf`/`-Confirm`.
 - Network resets are refused automatically in RDP/SSH sessions unless `-AllowRemoteSession` is passed (adapter restart is then skipped).
 - `netreset-restore` restores only DNS entries recorded as static; DHCP-assigned DNS is reset to automatic.
@@ -136,7 +140,7 @@ pwsh -NoLogo -NoProfile -File .\Modules\tests\smart-cd.tests.ps1
 pwsh -NoProfile -File .\tests\Measure-Startup.ps1
 ```
 
-See [docs/TESTING.md](docs/TESTING.md) for coverage, results and PSScriptAnalyzer notes.
+See [docs/TESTING.md](docs/TESTING.md) for coverage, results and PSScriptAnalyzer notes. Current automated counts: PS 7 Pester 74/74, Windows PowerShell 5.1 Pester 70/70, N13.CDriveManager 109/109 (PS 7), smart-cd 20/20 (PS 7 and 5.1).
 
 ## Contributing
 

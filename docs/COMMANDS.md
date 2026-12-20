@@ -21,7 +21,7 @@
 | `mkcd <dir>`, `touch <file>`, `cpdir <src> <dst>`, `mvdir <src> <dst>`, `tree [path] [depth] [-a]` | File/directory utilities |
 | `rmrf <path> [-WhatIf] [-Confirm]` | Validated recursive delete. Refuses wildcards, reparse points, drive roots, Windows/Program Files/ProgramData, profile root/ancestors, other user profiles, personal folders and AppData container roots. |
 | `clean-temp [-Path <dir[]>] [-OlderThanDays 7] [-WhatIf]` | Deletes only files older than the window; reports real count/bytes; deduplicates paths |
-| `x <archive[]> [-p <password>] [-o <dest>]` | WinRAR extraction (requires WinRAR; warns that `-p` is visible in the process command line) |
+| `x <archive[]> [-p <password>] [-o <dest>]` | WinRAR extraction (requires WinRAR). For security the `-p` value is **not** passed on the command line; plain `-p` makes WinRAR prompt interactively. The password value argument is ignored with a warning. |
 | `zip <path> [-output <file.zip>]` | Create zip archive |
 | `Compare-Files <file1> <file2>` | SHA-256 comparison |
 | `Find-File <pattern> [-path] [-exact] [-i]` | Filename search (exclusion dirs escaped properly) |
@@ -36,14 +36,20 @@ Confirmed with `-WhatIf`/`-Confirm`: `gpf` (force push), `gundo` (soft reset HEA
 
 ## System
 
-`disk`, `drive <letter>`, `sysinfo`, `top`, `plist [name]`, `pinfo <name>`, `myip` (HTTPS), `which <command>` (alias/function/cmdlet/app).
+`disk`, `drive <letter>`, `sysinfo`, `top [-refresh 2] [-count 15] [-Samples 10] [-Continuous]`, `plist [name]`, `pinfo <name>`, `myip` (HTTPS), `which <command>` (alias/function/cmdlet/app).
 
+- `top`: computes real CPU utilization (%) from two process CPU-time samples over the refresh window (delta CPU seconds / (elapsed × logical CPUs) × 100); skips processes that exited or whose PID was reused; defaults to 10 samples (bounded). Use `-Continuous` for until-Ctrl+C behavior.
 - `pkill <exact-name> [-WhatIf] [-Confirm]`: rejects wildcards, protects the current shell and core OS processes.
-- `s -on` / `s -off`: set/clear Safe Mode boot flag and restart (admin, confirmed). Uses Win32_ComputerSystem.BootupState for running-mode detection.
+- `s -on` / `s -off`: set/clear Safe Mode boot flag and restart (admin). Uses `Win32_ComputerSystem.BootupState` for running-mode detection.
 
 ## Network
 
-`ports [-a]`, `ping-test [host] [count]`, `speedtest [-WhatIf]`, `test-internet`, `netrestart [adapter] [-WhatIf]`, `E-Net` / `D-Net [-Name Ethernet] [-WhatIf]`, `netpri [-WhatIf]` (confirmed metric changes).
+`ports [-a]`, `ping-test [host] [count]`, `speedtest [-WhatIf]`, `test-internet`, `netrestart [adapter] [-WhatIf]`, `E-Net` / `D-Net [-Name Ethernet] [-WhatIf]`.
+
+`netpri [-Restore] [-BackupPath <file>] [-WhatIf]`:
+- interactive mode plans metric changes, requests confirmation and saves a checksummed backup under `%LOCALAPPDATA%\N13\NetPriority\metric-backup-*.json` (override with `N13_NETPRI_BACKUP_DIR`) before applying;
+- `netpri -Restore` (latest backup) or `-BackupPath` verifies the backup checksum, identifies adapters by `InterfaceGuid`, restores only interfaces whose current metric still equals the value netpri applied, and skips missing adapters or metrics changed by someone else (`-WhatIf` previews);
+- self-elevates via the shared encoded-command helper when needed (skipped for `-WhatIf`).
 
 ### netreset
 
@@ -87,7 +93,9 @@ Audit data location: `$HOME\Documents\PowerShell\UninstallAudit` by default, ove
 ## Profile and startup
 
 - `reload`: dot-sources `$PROFILE` and promotes new functions/aliases to global scope.
-- `edit-profile`, `backup-profile [-WhatIf]`, `qa` / `quick-access`, `help-profile`.
+- `backup-profile [-WhatIf]`: copies the profile and all runtime modules into `Backups\profile-backups\profile-<timestamp>-<id>` with `manifest.json` (SHA-256 per file), verifies each copy, keeps the newest 10 backups, never overwrites an existing backup.
+- `Restore-ProfileBackup [-BackupPath] [-BackupRoot] [-Destination] [-WhatIf]`: verifies every manifest hash before writing, copies replaced files to `Backups\pre-restore-<timestamp>`, verifies restored hashes.
+- `edit-profile`, `qa` / `quick-access`, `help-profile`.
 - `run-timer <25s|5m|3h|1h30m|2m30s|HH:MM:SS|bare minutes>`.
 - Startup commands (machine-specific): `N13-Download [-gui]`, `N13-Hack`, `roze [-Choice]`, `local`; `u` / `re` (alias `r`) confirmed shutdown/restart.
 - Aliases: `g` (git), `c` (clear), `e` (explorer), `n` (notepad), `o` (Invoke-Item), `qa`, `r` (re), `appdetails` (appinfo), `python` (per-user Python if found).

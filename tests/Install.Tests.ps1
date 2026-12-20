@@ -1,6 +1,11 @@
 ﻿#Requires -Version 5.1
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
+function Test-N13InstallThrows {
+    param([scriptblock]$Script)
+    try { & $Script | Out-Null; return $false } catch { return $true }
+}
+
 Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
     It 'installs, is idempotent, backs up changed files, and uninstall restores without touching unrelated data' {
         $dest = Join-Path $env:TEMP ("n13-install-test-{0}" -f [guid]::NewGuid().ToString('N'))
@@ -49,6 +54,29 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
         }
         finally {
             Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'uninstall refuses unsafe paths in the manifest and leaves files untouched' {
+        $dest = Join-Path $env:TEMP ("n13-install-unsafe-{0}" -f [guid]::NewGuid().ToString('N'))
+        $uninstall = Join-Path $repoRoot 'tools\Uninstall-Profile.ps1'
+        $outside = Join-Path (Split-Path -Parent $dest) ("n13-outside-{0}.txt" -f [guid]::NewGuid().ToString('N'))
+        try {
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            Set-Content -LiteralPath $outside -Value 'keep me'
+            $manifest = [ordered]@{
+                name = 'N13.PowerShellProfile'; version = '3.1.0'; installedAt = (Get-Date).ToString('o'); destination = $dest
+                files = [ordered]@{ '..\..\outside.txt' = 'ABC'; 'Microsoft.PowerShell_profile.ps1' = 'DEF' }
+            }
+            $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $dest '.n13-profile-manifest.json') -Encoding UTF8
+            $threw = Test-N13InstallThrows { & $uninstall -Destination $dest -Confirm:$false -ErrorAction Stop }
+            $threw | Should Be $true
+            (Test-Path -LiteralPath $outside) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $dest '.n13-profile-manifest.json')) | Should Be $true
+        }
+        finally {
+            Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $outside -Force -ErrorAction SilentlyContinue
         }
     }
 }

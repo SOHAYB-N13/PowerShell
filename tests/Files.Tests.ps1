@@ -58,6 +58,17 @@ Describe 'rmrf safety validation' {
     }
 }
 
+Describe 'WinRAR argument construction' {
+    It 'never places a password value on the command line' {
+        $argsNoPw = Get-N13WinRarArguments -Archive 'C:\archives\a.rar' -Destination 'C:\out'
+        ($argsNoPw -join ' ') | Should Match '-p-'
+        $argsPw = Get-N13WinRarArguments -Archive 'C:\archives\a.rar' -Destination 'C:\out' -PromptForPassword
+        ($argsPw -contains '-p') | Should Be $true
+        @($argsPw | Where-Object { $_ -like '-p*' -and $_ -ne '-p' }).Count | Should Be 0
+        ($argsPw -join ' ') | Should Not Match 'secret'
+    }
+}
+
 Describe 'clean-temp accounting' {
     It 'deletes only old files, deduplicates paths, and reports exact bytes' {
         $tmp = Join-Path $env:TEMP ("n13-clean-temp-test-{0}" -f [guid]::NewGuid().ToString('N'))

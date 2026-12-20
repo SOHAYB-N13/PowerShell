@@ -76,3 +76,47 @@ Set-Alias -Name Test-N13ReloadAlias -Value Test-N13ReloadMarker
         finally { $global:PSDefaultParameterValues = $saved }
     }
 }
+
+Describe 'complete profile backup and restore' {
+    It 'backs up profile + runtime modules with verified manifest, supports WhatIf, and restores safely' {
+        . (Join-Path $repoRoot 'Modules\profile.ps1')
+        $tmp = Join-Path $env:TEMP ("n13-profile-backup-{0}" -f [guid]::NewGuid().ToString('N'))
+        $bkRoot = Join-Path $tmp 'Backups\profile-backups'
+        try {
+            New-Item -ItemType Directory -Path (Join-Path $tmp 'Modules\N13.CDriveManager') -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $tmp 'Microsoft.PowerShell_profile.ps1') -Value '# profile v1'
+            Set-Content -LiteralPath (Join-Path $tmp 'Modules\console.ps1') -Value '# console v1'
+            Set-Content -LiteralPath (Join-Path $tmp 'Modules\files.ps1') -Value '# files v1'
+            Set-Content -LiteralPath (Join-Path $tmp 'Modules\N13.CDriveManager\N13.CDriveManager.psd1') -Value '# module v1'
+            $profilePath = Join-Path $tmp 'Microsoft.PowerShell_profile.ps1'
+
+            $null = backup-profile -ProfilePath $profilePath -BackupRoot $bkRoot -WhatIf 6>$null
+            (Test-Path -LiteralPath $bkRoot) | Should Be $false
+
+            $result = backup-profile -ProfilePath $profilePath -BackupRoot $bkRoot -Confirm:$false 6>$null
+            $result.FileCount | Should Be 4
+            (Test-Path -LiteralPath $result.Manifest) | Should Be $true
+            (Test-Path -LiteralPath (Join-Path $result.BackupDir 'Modules\N13.CDriveManager\N13.CDriveManager.psd1')) | Should Be $true
+            $manifest = Get-Content -LiteralPath $result.Manifest -Raw | ConvertFrom-Json
+            $manifest.Files.'Microsoft.PowerShell_profile.ps1' | Should Be (Get-FileHash -LiteralPath $profilePath -Algorithm SHA256).Hash
+
+            # Modify files, restore from backup and verify integrity + pre-restore backup of replaced files.
+            Set-Content -LiteralPath $profilePath -Value '# profile v2-edited'
+            Set-Content -LiteralPath (Join-Path $tmp 'Modules\console.ps1') -Value '# console v2-edited'
+            $restore = Restore-ProfileBackup -BackupPath $result.BackupDir -Destination $tmp -Confirm:$false 6>$null
+            $restore.Restored | Should Be 4
+            (Get-Content -LiteralPath $profilePath -Raw) | Should Match '# profile v1'
+            (Get-Content -LiteralPath (Join-Path $tmp 'Modules\console.ps1') -Raw) | Should Match '# console v1'
+            (Test-Path -LiteralPath (Join-Path $restore.PreRestoreBackup 'Microsoft.PowerShell_profile.ps1')) | Should Be $true
+            (Get-Content -LiteralPath (Join-Path $restore.PreRestoreBackup 'Microsoft.PowerShell_profile.ps1') -Raw) | Should Match 'v2-edited'
+
+            # Tampered backup is rejected before touching destination.
+            Set-Content -LiteralPath (Join-Path $result.BackupDir 'Modules\console.ps1') -Value '# tampered backup'
+            $threw = $false
+            try { $null = Restore-ProfileBackup -BackupPath $result.BackupDir -Destination $tmp -Confirm:$false -ErrorAction Stop 6>$null } catch { $threw = $true }
+            $threw | Should Be $true
+            (Get-Content -LiteralPath $profilePath -Raw) | Should Match '# profile v1'
+        }
+        finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}

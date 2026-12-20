@@ -365,6 +365,22 @@ function tree {
 # 📦 Archive Operations
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# Builds WinRAR arguments without ever placing a password in the process command
+# line. When a password is needed, plain "-p" makes WinRAR prompt interactively.
+function Get-N13WinRarArguments {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Archive,
+        [Parameter(Mandatory)][string]$Destination,
+        [switch]$PromptForPassword
+    )
+    $rarArgs = @('x', '-y', '-o+')
+    if ($PromptForPassword) { $rarArgs += '-p' } else { $rarArgs += '-p-' }
+    $rarArgs += $Archive
+    $rarArgs += ($Destination.TrimEnd('\') + '\')
+    return $rarArgs
+}
+
 function x {
 param(
     [Parameter(Position=0,Mandatory)]
@@ -376,7 +392,7 @@ param(
 $rar="$env:ProgramFiles\WinRAR\WinRAR.exe"
 if(!(Test-Path -LiteralPath $rar)){$rar="${env:ProgramFiles(x86)}\WinRAR\WinRAR.exe"}
 if(!(Test-Path -LiteralPath $rar)){Write-Host "WinRAR not found";return}
-if ($p) { Write-Warning 'Archive passwords passed with -p are visible in the WinRAR process command line.' }
+if ($p) { Write-Warning 'For security the -p password value is not placed on the WinRAR command line; WinRAR will prompt for the password interactively.' }
 
 foreach($i in $f){
 
@@ -388,11 +404,7 @@ foreach($file in $path){
 $dest = if($o){$o}else{[IO.Path]::GetFileNameWithoutExtension($file)}
 if(!(Test-Path -LiteralPath $dest)){New-Item -ItemType Directory -Path $dest -Force | Out-Null}
 
-$rarArgs=@("x","-y","-o+")
-if($p){$rarArgs+="-p$p"}else{$rarArgs+="-p-"}
-$rarArgs+="$file"
-$rarArgs+="$dest\"
-
+$rarArgs = Get-N13WinRarArguments -Archive ([string]$file) -Destination $dest -PromptForPassword:([bool]$p)
 & $rar @rarArgs
 
 if($LASTEXITCODE -eq 0){

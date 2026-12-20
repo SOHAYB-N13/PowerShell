@@ -28,6 +28,11 @@ function Test-N13BytesEqualConstantTime {
     return ($diff -eq 0)
 }
 
+function Clear-N13ByteArray {
+    param([byte[]]$Bytes)
+    if ($Bytes -and $Bytes.Length -gt 0) { [Array]::Clear($Bytes, 0, $Bytes.Length) }
+}
+
 function ConvertTo-N13EncryptedBytes {
     <# Encrypts a byte array using the v2 authenticated format. #>
     [CmdletBinding()]
@@ -40,6 +45,7 @@ function ConvertTo-N13EncryptedBytes {
     $derive = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($Password, $salt, $script:N13EncIterations, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     $aes = [System.Security.Cryptography.Aes]::Create()
     $hmac = New-Object System.Security.Cryptography.HMACSHA256
+    $keyMaterial = $null; $encKey = $null; $macKey = $null
     try {
         $keyMaterial = $derive.GetBytes(64)
         $encKey = New-Object byte[] 32
@@ -72,6 +78,9 @@ function ConvertTo-N13EncryptedBytes {
         return $out
     }
     finally {
+        Clear-N13ByteArray $keyMaterial
+        Clear-N13ByteArray $encKey
+        Clear-N13ByteArray $macKey
         $aes.Dispose(); $hmac.Dispose(); $derive.Dispose()
     }
 }
@@ -89,6 +98,16 @@ function ConvertFrom-N13EncryptedBytes {
         $isV2 = $true
         for ($i = 0; $i -lt $magicLen; $i++) {
             if ($Data[$i] -ne $script:N13EncMagic[$i]) { $isV2 = $false; break }
+        }
+        if (-not $isV2) {
+            # Reject corrupted/unknown versions of the v2 header explicitly instead of
+            # silently falling back to the unauthenticated legacy format.
+            $prefix = [System.Text.Encoding]::ASCII.GetBytes('N13ENC')
+            $hasPrefix = $true
+            for ($i = 0; $i -lt $prefix.Length; $i++) {
+                if ($Data[$i] -ne $prefix[$i]) { $hasPrefix = $false; break }
+            }
+            if ($hasPrefix) { throw 'Unsupported or corrupted encrypted file version header.' }
         }
     }
 
@@ -108,6 +127,7 @@ function ConvertFrom-N13EncryptedBytes {
         $derive = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($Password, $salt, $script:N13EncIterations, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
         $aes = [System.Security.Cryptography.Aes]::Create()
         $hmac = New-Object System.Security.Cryptography.HMACSHA256
+        $keyMaterial = $null; $encKey = $null; $macKey = $null
         try {
             $keyMaterial = $derive.GetBytes(64)
             $encKey = New-Object byte[] 32
@@ -132,6 +152,9 @@ function ConvertFrom-N13EncryptedBytes {
             try { return $dec.TransformFinalBlock($cipher, 0, $cipher.Length) } finally { $dec.Dispose() }
         }
         finally {
+            Clear-N13ByteArray $keyMaterial
+            Clear-N13ByteArray $encKey
+            Clear-N13ByteArray $macKey
             $aes.Dispose(); $hmac.Dispose(); $derive.Dispose()
         }
     }

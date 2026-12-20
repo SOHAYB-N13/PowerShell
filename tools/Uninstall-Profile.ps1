@@ -23,6 +23,13 @@ if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
     throw "No installation manifest found at $manifestPath. Nothing was changed."
 }
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+if (-not $manifest.Files) { throw "Installation manifest is empty or invalid: $manifestPath" }
+foreach ($prop in @($manifest.Files.PSObject.Properties)) {
+    $rel = [string]$prop.Name
+    if ([System.IO.Path]::IsPathRooted($rel) -or $rel -match '(^|[\\/])\.\.([\\/]|$)') {
+        throw "Refusing unsafe path in installation manifest: $rel"
+    }
+}
 if (-not $PSCmdlet.ShouldProcess($Destination, ("Uninstall N13 profile files listed in manifest ({0} files); files are moved to Backups\uninstall-*" -f @($manifest.files.PSObject.Properties).Count))) { return }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

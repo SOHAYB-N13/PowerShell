@@ -35,7 +35,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Source 'Microsoft.PowerShell_profil
 $files = New-Object System.Collections.Generic.List[string]
 $files.Add('Microsoft.PowerShell_profile.ps1')
 $loose = @(
-    'console.ps1', 'navigation.ps1', 'smart-cd.ps1', 'files.ps1', 'search.ps1', 'git.ps1',
+    'console.ps1', 'elevation.ps1', 'navigation.ps1', 'smart-cd.ps1', 'files.ps1', 'search.ps1', 'git.ps1',
     'network.ps1', 'network-reset.ps1', 'system.ps1', 'clipboard.ps1', 'utilities.ps1',
     'crypto.ps1', 'cleanup.ps1', 'admin.ps1', 'app-uninstaller.ps1', 'profile.ps1',
     'help.ps1', 'network-priority.ps1', 'ram-tools.ps1', 'startup.ps1', 'timer.ps1'

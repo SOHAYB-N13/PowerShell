@@ -80,7 +80,7 @@ function Get-MatchScore {
     $q = $Query.ToLowerInvariant(); $n = $Name.ToLowerInvariant()
     if ($n -ceq $q) { return 1000 }
     if ($n.StartsWith($q, [StringComparison]::OrdinalIgnoreCase)) { return 800 + [Math]::Max(0, 80 - $n.Length) }
-    if ($n.Contains($q, [StringComparison]::OrdinalIgnoreCase)) { return 600 + [Math]::Max(0, 80 - $n.Length) }
+    if ($n.IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return 600 + [Math]::Max(0, 80 - $n.Length) }
     # fuzzy subsequence: characters of query appear in order
     $idx = 0
     foreach ($ch in $q.ToCharArray()) {
@@ -160,20 +160,48 @@ function Build-FolderIndex {
     if ($PSVersionTable.PSVersion.Major -ge 7) {
         $groups = $Roots | ForEach-Object -Parallel {
             $rx = [regex]::new($using:excludePattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            $dirs = Get-ChildItem -LiteralPath $_ -Directory -Recurse -Force -ErrorAction SilentlyContinue |
-                    Where-Object { -not $rx.IsMatch($_.FullName) } |
-                    ForEach-Object { $_.FullName }
-            , @($dirs)
+            $found = New-Object System.Collections.Generic.List[string]
+            $stack = New-Object 'System.Collections.Generic.Stack[System.IO.DirectoryInfo]'
+            $stack.Push([System.IO.DirectoryInfo]$_)
+            while ($stack.Count -gt 0) {
+                $dir = $stack.Pop()
+                $dirs = $null
+                try { $dirs = @($dir.EnumerateDirectories()) } catch { continue }
+                foreach ($d in $dirs) {
+                    try {
+                        if (($d.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+                        if ($rx.IsMatch($d.FullName)) { continue }
+                        $found.Add($d.FullName)
+                        $stack.Push($d)
+                    }
+                    catch { }
+                }
+            }
+            , @($found.ToArray())
         } -ThrottleLimit 8
         foreach ($g in $groups) { foreach ($p in $g) { $all.Add($p) } }
     }
     else {
-        # Windows PowerShell 5.1 fallback: sequential scan.
+        # Windows PowerShell 5.1 fallback: sequential pruned scan.
         $rx = [regex]::new($excludePattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
         foreach ($root in $Roots) {
-            Get-ChildItem -LiteralPath $root -Directory -Recurse -Force -ErrorAction SilentlyContinue |
-                Where-Object { -not $rx.IsMatch($_.FullName) } |
-                ForEach-Object { $all.Add($_.FullName) }
+            if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+            $stack = New-Object 'System.Collections.Generic.Stack[System.IO.DirectoryInfo]'
+            $stack.Push([System.IO.DirectoryInfo]$root)
+            while ($stack.Count -gt 0) {
+                $dir = $stack.Pop()
+                $dirs = $null
+                try { $dirs = @($dir.EnumerateDirectories()) } catch { continue }
+                foreach ($d in $dirs) {
+                    try {
+                        if (($d.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+                        if ($rx.IsMatch($d.FullName)) { continue }
+                        $all.Add($d.FullName)
+                        $stack.Push($d)
+                    }
+                    catch { }
+                }
+            }
         }
     }
     return $all
