@@ -101,7 +101,9 @@ function Invoke-N13ScannerTests {
         Assert-N13Equal 0 $bad.Count 'Browser targets contain no cookies/passwords/history'
         $cacheSegment = @($browserTargets | Where-Object { $_.Path -match '(?i)(Cache|Code Cache|GPUCache|ShaderCache|CacheStorage|cache2|thumbnails|startupCache|Media Cache)' })
         Assert-N13Equal $browserTargets.Count $cacheSegment.Count 'Every browser target is a cache directory'
-        Assert-N13True (($browserTargets | Where-Object { $_.Path -match '(?i)Chrome' }).Count -ge 1) 'Chrome profile cache detected'
+        $chromeTargets = @($browserTargets | Where-Object { $_.Path -match '(?i)Chrome' })
+        if ($chromeTargets.Count -ge 1) { Assert-N13True ($chromeTargets.Count -ge 1) 'Chrome profile cache detected' }
+        else { Skip-N13Test 'Chrome profile cache detected' 'no Chrome cache on this machine (Chrome helper covered by fixture below)' }
     }
 
     # --- dev cache safety -------------------------------------------------
