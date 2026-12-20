@@ -67,7 +67,7 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
             New-Item -ItemType Directory -Path $dest -Force | Out-Null
             Set-Content -LiteralPath $outside -Value 'keep me'
             $manifest = [ordered]@{
-                name = 'N13.PowerShellProfile'; version = '3.1.0'; installedAt = (Get-Date).ToString('o'); destination = $dest
+                name = 'N13.PowerShellProfile'; version = '3.1.1'; installedAt = (Get-Date).ToString('o'); destination = $dest
                 files = [ordered]@{ '..\..\outside.txt' = 'ABC'; 'Microsoft.PowerShell_profile.ps1' = 'DEF' }
             }
             $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $dest '.n13-profile-manifest.json') -Encoding UTF8
@@ -79,6 +79,46 @@ Describe 'Install-Profile and Uninstall-Profile (isolated temp destination)' {
         finally {
             Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $outside -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'records the project VERSION and SourceCommit and rolls back copied files when profile load verification fails' {
+        $root = Join-Path $env:TEMP ("n13-install-txn-{0}" -f [guid]::NewGuid().ToString('N'))
+        $dest = Join-Path $root 'profile'
+        $dest2 = Join-Path $root 'profile-rollback'
+        $bkRoot = Join-Path $root 'backups'
+        $fakeBin = Join-Path $root 'fakebin'
+        $install = Join-Path $repoRoot 'tools\Install-Profile.ps1'
+        $expectedVersion = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim()
+        $sha = '0123456789abcdef0123456789abcdef01234567'
+        try {
+            $null = New-Item -ItemType Directory -Path $dest -Force
+            $r = & $install -Destination $dest -BackupRoot $bkRoot -Source $repoRoot -SourceCommit $sha -Confirm:$false
+            $r.Version | Should Be $expectedVersion
+            $m = Get-Content -LiteralPath (Join-Path $dest '.n13-profile-manifest.json') -Raw | ConvertFrom-Json
+            $m.version | Should Be $expectedVersion
+            $m.sourceCommit | Should Be $sha
+            $m.files.PSObject.Properties['Modules\elevation.ps1'] | Should Not BeNullOrEmpty
+
+            $null = New-Item -ItemType Directory -Path $dest2 -Force
+            $null = New-Item -ItemType Directory -Path $fakeBin -Force
+            Set-Content -LiteralPath (Join-Path $dest2 'Microsoft.PowerShell_profile.ps1') -Value '# keep my original profile'
+            Set-Content -LiteralPath (Join-Path $dest2 'user-owned.txt') -Value 'mine'
+            Copy-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\cmd.exe') -Destination (Join-Path $fakeBin 'pwsh.exe') -Force
+            $oldPath = $env:Path
+            try {
+                $env:Path = $fakeBin + ';' + $oldPath
+                $threw = Test-N13InstallThrows { & $install -Destination $dest2 -BackupRoot $bkRoot -Source $repoRoot -Confirm:$false -ErrorAction Stop }
+                $threw | Should Be $true
+            }
+            finally { $env:Path = $oldPath }
+            (Get-Content -LiteralPath (Join-Path $dest2 'Microsoft.PowerShell_profile.ps1') -Raw).Trim() | Should Be '# keep my original profile'
+            (Get-Content -LiteralPath (Join-Path $dest2 'user-owned.txt') -Raw).Trim() | Should Be 'mine'
+            (Test-Path -LiteralPath (Join-Path $dest2 '.n13-profile-manifest.json')) | Should Be $false
+            (Test-Path -LiteralPath (Join-Path $dest2 'Modules')) | Should Be $false
+        }
+        finally {
+            Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }

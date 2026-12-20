@@ -2,6 +2,41 @@
 
 All notable changes to the N13 PowerShell Profile are documented here.
 
+## 3.1.1 - 2026-12-20
+
+One-command installer, safe update/uninstall and automatic per-user PowerShell 7 release.
+
+### Added
+
+- **Root `install.ps1`** for the public command `irm https://raw.githubusercontent.com/SOHAYB-N13/PowerShell/main/install.ps1 | iex`:
+  - works through `Invoke-Expression` (does not call `exit` in that mode) as well as `-File`;
+  - detects Windows 10 22H2 / Windows 11, x64/ARM64, current PowerShell edition/version and network availability, stopping safely on unsupported systems;
+  - resolves the latest stable release tag (or `main` fallback) to a specific commit SHA, then downloads and validates the exact `archive/<sha>.zip` (safe paths, single `PowerShell-<sha>` root, required runtime files and `VERSION`); no Git required;
+  - installs official portable PowerShell 7 for the current user when 7.2+ is missing: latest stable `PowerShell/PowerShell` release, verifies official `hashes.sha256` (including UTF-16LE encoding), extracts to `%LOCALAPPDATA%\Programs\N13\PowerShell\<version>`, validates the binary, adds only a user PATH entry, relaunches the installer with loop protection and never overwrites an existing installation;
+  - keeps TLS 1.2 working on Windows PowerShell 5.1, retries interrupted downloads, cleans partial files and reports clear recovery instructions;
+  - displays installed version, previous version when updating, PowerShell version, install folder, profile path, `qa` confirmation, update/uninstall commands and only missing optional-tool notices (Git, WinRAR, VS Code) with install links;
+  - never uses `-ExecutionPolicy Bypass` or changes execution policy; stops safely with one recovery instruction if the effective policy (`Restricted`/`AllSigned`) blocks unsigned profile scripts;
+  - writes sanitized diagnostics to `%LOCALAPPDATA%\N13\PowerShellPrivate\Logs\Install`.
+- **Root `uninstall.ps1`** for `irm https://raw.githubusercontent.com/SOHAYB-N13/PowerShell/main/uninstall.ps1 | iex`: requires typing `UNINSTALL`, validates the manifest, reuses `tools\Uninstall-Profile.ps1` from the pinned release archive (or local repository/`-LocalArchive`), moves only N13-managed files to backup, restores previous files, verifies the result, and preserves unrelated files, private data and PowerShell 7. Supports `-Force` and `-WhatIf` with `-File`.
+- `VERSION` (`3.1.1`) as the project version source; the installation manifest now records `version`, `sourceCommit` and SHA-256 per file.
+- Optional dependency classification (Required: Windows 10 22H2/11 x64/ARM64, PowerShell 7.2+, bundled runtime files; Optional: Git, WinRAR, VS Code, winget, Python).
+- `docs/INSTALL.md` with advanced/local/offline options, security properties, storage locations and validation scope; README now leads with Install / Update / Uninstall one-command instructions.
+- New tests: `tests\Bootstrap.Tests.ps1` (13 tests), `tests\Bootstrap.Helpers.ps1`, `tests\Test-BootstrapCI.ps1`, plus transactional rollback and manifest `VERSION`/`SourceCommit` coverage in `tests\Install.Tests.ps1`.
+- GitHub Actions job `windows-2025 / bootstrap-iex` runs the clean-archive, `Invoke-Expression`, no-Git end-to-end install/update/uninstall/reinstall check.
+
+### Changed
+
+- **`tools\Install-Profile.ps1`**: transactional rollback restores differing files, removes files/directories created by a failed run and restores the previous manifest; reads `VERSION`; verifies required modules, installed hashes, manifest contents and profile load in a fresh PowerShell 7 process; resolves the default destination through `[Environment]::GetFolderPath('MyDocuments')` (OneDrive/Documents redirection) and uses the PowerShell 7 `$PSHOME\pwsh.exe` fallback for load verification.
+- **`tools\Uninstall-Profile.ps1`**: uses the same Documents resolution, validates manifest ownership and paths, filters backup restores to currently managed paths, handles UTF-8 BOM manifests written by Windows PowerShell 5.1, rolls back moved files/manifest on failure, verifies manifest removal and removes only empty managed directories.
+- `docs\TESTING.md` documents the install scenario matrix with actual vs simulated coverage; `docs\COMPATIBILITY.md` removes the stale "PSScriptAnalyzer not run" note and records Windows 10/11 validation limits.
+
+### Validation (2026-12-20)
+
+- PowerShell 7.6.11 Pester: **88/88 passed**; Windows PowerShell 5.1 Pester: **84/84 passed**; N13.CDriveManager: **109/109 passed**; smart-cd: **20/20 passed** in both editions; AST parser: **0 errors** in both editions.
+- PSScriptAnalyzer 1.25.0 with documented `PSScriptAnalyzerSettings.psd1`: **0 findings across 86 project files** (one new `PSUseSupportsShouldProcess` warning in `uninstall.ps1` fixed during review).
+- `tests\Test-BootstrapCI.ps1`: passed locally (working-tree clean-archive fallback) and wired into CI for clean-checkout execution.
+- Local development machine: Windows 11 Pro build 28000, non-admin user; Windows 10 22H2 client, real missing-PowerShell-7 download/install and ARM64 hardware were not physically tested and are documented as such.
+
 ## 3.1.0 - 2026-12-20
 
 Security, reliability, startup-performance and documentation release based on the forensic audit.

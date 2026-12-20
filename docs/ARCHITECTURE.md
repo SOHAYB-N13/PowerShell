@@ -11,6 +11,13 @@
 5. Forces UTF-8 console/output encoding (all sessions).
 6. Defines `get-largest` inline (read-only directory size analysis).
 
+## Installation and update flow
+
+- `install.ps1` (repository root) is the public one-command bootstrap: preflight (OS, architecture, shell, network) -> resolve stable release/commit SHA -> download and validate archive -> ensure PowerShell 7.2+ (install official portable PowerShell 7 if missing, then relaunch with loop guard) -> invoke `tools\Install-Profile.ps1` from the validated archive -> summarize.
+- `tools\Install-Profile.ps1` owns transactional file installation: backup differing files under `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install`, copy the profile entry point + runtime modules + module folders, write `.n13-profile-manifest.json` (`version`, `sourceCommit`, SHA-256 per file), verify hashes and profile load in fresh `pwsh`, and roll back on failure.
+- `tools\Uninstall-Profile.ps1` reads the manifest, validates paths, moves only managed files to an uninstall backup, restores matching files from the latest pre-install backup, cleans only empty managed directories and rolls back on failure. `uninstall.ps1` adds one-command resolution, explicit confirmation and summary output.
+- `VERSION` is the single project version source consumed by the installer. `tests\Bootstrap.Tests.ps1` and `tests\Test-BootstrapCI.ps1` cover the bootstrap without touching a real user profile.
+
 ## Modules
 
 | File | Responsibility | Load behavior |

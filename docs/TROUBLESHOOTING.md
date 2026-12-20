@@ -1,5 +1,23 @@
 # Troubleshooting
 
+## One-command installer (`install.ps1`)
+
+- **Check the log first:** details are saved under `%LOCALAPPDATA%\N13\PowerShellPrivate\Logs\Install` (paths are sanitized; no credentials are logged). The console prints the exact log path on failure.
+- **Unsupported OS / architecture:** the installer supports 64-bit Windows 10 22H2 (build 19045) or Windows 11 on x64/ARM64 and stops before making changes on other systems. `-AllowUnsupportedOS` (or `N13_INSTALL_ALLOW_UNSUPPORTED_OS=1`) exists only for CI/testing.
+- **Network or TLS failure:** it needs HTTPS access to `api.github.com`, `github.com` and (when PowerShell 7 is missing) PowerShell release assets on `github.com`. Wait a moment and run the same command again; interrupted downloads are retried up to 3 times and partial files are deleted.
+- **PowerShell 7 missing:** the installer downloads the latest official stable PowerShell 7 release, verifies `hashes.sha256`, installs it under `%LOCALAPPDATA%\Programs\N13\PowerShell\<version>` and relaunches automatically. If a folder already exists there without a working PowerShell 7, rename/remove that folder and run the command again.
+- **Rollback:** if copying, hash verification or profile-load verification fails, files changed by that run are restored from the pre-install backup and the old manifest is restored. No partial profile is left behind.
+- **Update mentally changed files:** locally modified managed files are backed up under `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\pre-install-*` before being replaced. Unrelated files are never touched.
+- **Optional tools notice:** Git (git shortcuts) and WinRAR (`x`) are optional; the installer prints their download links when missing and still succeeds.
+- **Inspect before running:** `irm https://raw.githubusercontent.com/SOHAYB-N13/PowerShell/main/install.ps1 -OutFile install.ps1`, review it, then run `.\install.ps1`. Advanced options are in `docs\INSTALL.md`.
+- **Execution policy blocked:** the installer never changes execution policy and stops safely with an explanation if the effective policy is `Restricted` or `AllSigned` (unsigned profile scripts cannot load). Allow local scripts for your user if your organization permits it (for example `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), then run the same command again.
+
+## One-command uninstaller (`uninstall.ps1`)
+
+- It asks you to type `UNINSTALL`; anything else cancels without changes. Non-interactive empty input also cancels.
+- Offline or local alternative: `pwsh -NoProfile -File .\tools\Uninstall-Profile.ps1 -WhatIf` then run without `-WhatIf`. Root script supports `-Force` for deliberate automation after review.
+- Uninstall moves only manifest-listed files to `%LOCALAPPDATA%\N13\PowerShellPrivate\Backups\Install\uninstall-*`, restores prior pre-install files, and keeps unrelated files, private data and PowerShell 7. Remove `%LOCALAPPDATA%\Programs\N13\PowerShell` manually only if you no longer want the portable PowerShell 7.
+
 ## The profile does not load / commands are missing
 
 - Run `pwsh -NoLogo -NoProfile -File .\tests\Run-Tests.ps1` to check syntax and module import.

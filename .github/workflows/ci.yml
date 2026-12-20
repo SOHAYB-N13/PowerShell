@@ -54,3 +54,13 @@ jobs:
         if: matrix.edition == 'powershell'
         shell: powershell
         run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./Modules/tests/smart-cd.tests.ps1
+
+  bootstrap:
+    name: windows-2025 / bootstrap-iex
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: One-command bootstrap (clean archive, iex, no Git)
+        shell: pwsh
+        run: pwsh -NoLogo -NoProfile -File ./tests/Test-BootstrapCI.ps1 -RequireCleanTree
