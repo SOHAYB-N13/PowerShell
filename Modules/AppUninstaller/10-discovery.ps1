@@ -935,12 +935,13 @@ function Get-InstalledApps {
         [switch]$Refresh,
         [switch]$Json
     )
+    if (-not $PSBoundParameters.ContainsKey('IncludeStoreManagers')) { $IncludeStoreManagers = $true }
     $params = @{
         IncludeSystemComponents = [bool]$IncludeSystemComponents
         IncludeUpdates          = [bool]$IncludeUpdates
         IncludeAppx             = $true
         IncludeWinget           = [bool]$IncludeWinget
-        IncludeStoreManagers    = $true
+        IncludeStoreManagers    = [bool]$IncludeStoreManagers
         IncludePortable         = [bool]$IncludePortable
         IncludeProvisioned      = [bool]$IncludeProvisioned
         AllUsers                = [bool]$AllUsers

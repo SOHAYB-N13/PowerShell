@@ -28,8 +28,6 @@ function which {
             return $out
         }
         'Alias' {
-            $resolved = $result.ResolvedCommand
-            $target = if ($resolved -and $resolved.Source) { $resolved.Source } else { $result.Definition }
             $out = "{0} -> {1} (alias)" -f $result.Name, $result.Definition
             Write-Host $out -ForegroundColor Cyan
             return $result.Definition

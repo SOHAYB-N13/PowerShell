@@ -843,7 +843,6 @@ function Remove-AUFirewallItem {
         return 'skipped'
     }
     $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
-    $backupItem = New-AUPlanItem -Type 'RegistryKey' -Action 'DeleteKey' -Key $key -Category 'FirewallBackup' -Reason 'firewall rule backup'
     $backup = Export-AURegistryKey -ProviderPath $key -Destination (Join-Path $Session.RegistryDir ('firewall-rules_{0}.reg' -f ([guid]::NewGuid().ToString('N').Substring(0, 6))))
     try {
         if (Get-Command Remove-NetFirewallRule -ErrorAction SilentlyContinue) {
@@ -904,7 +903,7 @@ function Invoke-AURemovalStage {
         switch ($Kind) {
             'Files' {
                 if ($item.Category -in @('Temp', 'CrashDump')) { $status = Remove-AUFileItem -Item $item -Session $Session -PermanentDelete -Force:$Force }
-                else { $status = Remove-AUFileItem -Item $item -Session $Session -Force:$Force }
+                else { $status = Remove-AUFileItem -Item $item -Session $Session -PermanentDelete:$PermanentDelete -Force:$Force }
             }
             'Registry' {
                 if ($item.Type -eq 'RegistryValue') { $status = Remove-AURegistryValueItem -Item $item -Session $Session }
@@ -912,7 +911,7 @@ function Invoke-AURemovalStage {
             }
             'Startup' {
                 if ($item.Type -eq 'RegistryValue') { $status = Remove-AURegistryValueItem -Item $item -Session $Session }
-                elseif ($item.Path) { $status = Remove-AUFileItem -Item $item -Session $Session -Force:$Force }
+                elseif ($item.Path) { $status = Remove-AUFileItem -Item $item -Session $Session -PermanentDelete:$PermanentDelete -Force:$Force }
             }
             'Environment' { $status = Remove-AUEnvironmentItem -Item $item -Session $Session }
             'Services'   { $status = Remove-AUServiceItem -Item $item -Session $Session -AllowDriverRemoval:$AllowDriverRemoval }

@@ -22,8 +22,8 @@ function Invoke-N13ScannerTests {
 
     # --- age filter -------------------------------------------------------
     $ageDir = Join-Path $sandbox 'scanner-age'
-    $old = New-N13TestFile -Path (Join-Path $ageDir 'old.tmp') -SizeKB 8 -AgeDays 3
-    $new = New-N13TestFile -Path (Join-Path $ageDir 'new.tmp') -SizeKB 4
+    $null = New-N13TestFile -Path (Join-Path $ageDir 'old.tmp') -SizeKB 8 -AgeDays 3
+    $null = New-N13TestFile -Path (Join-Path $ageDir 'new.tmp') -SizeKB 4
     $r = & $m { param($p) Measure-N13Path -Path $p -Recurse -MinAgeHours 24 } $ageDir
     Assert-N13Equal 1 $r.FileCount 'Age filter counts only the old file'
     Assert-N13Equal ([long](8KB)) $r.LogicalBytes 'Age filter logical bytes correct'

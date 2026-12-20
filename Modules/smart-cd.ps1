@@ -120,7 +120,7 @@ function Get-SmartCdRoots {
     # Also skip custom PSDrives that point inside $HOME (e.g. a "Temp" drive).
     $homeDrive = [System.IO.Path]::GetPathRoot($HOME).TrimEnd('\')
     Get-PSDrive -PSProvider FileSystem | Where-Object {
-        $_.Free -ne $null -and $_.Root -ne $null
+        $null -ne $_.Free -and $null -ne $_.Root
     } | ForEach-Object {
         $r = $_.Root.TrimEnd('\')
         if ($r -ne $homeDrive -and -not $r.StartsWith($HOME + '\', [StringComparison]::OrdinalIgnoreCase)) {
@@ -339,7 +339,7 @@ function Invoke-SmartFolderSearch {
     $now = [DateTime]::UtcNow
     $scanned = 0
 
-    $matches = [System.Collections.Generic.List[object]]::new()
+    $nameMatches = [System.Collections.Generic.List[object]]::new()
     foreach ($path in $index) {
         $scanned++
         $leaf = Get-DirLeaf -Path $path
@@ -356,7 +356,7 @@ function Invoke-SmartFolderSearch {
         $workspace = if ($path -match '(?i)\\(projects|workspace|dev|source|code|repos?|git)(\\|$)') { 40 } else { 0 }
         $closeness = [Math]::Max(0, 60 - (Get-DirDepth -Path $path))
 
-        $matches.Add([pscustomobject]@{
+        $nameMatches.Add([pscustomobject]@{
             Path  = $path
             Name  = $leaf
             Rank  = $score + $usageBonus + $workspace + $closeness
@@ -364,7 +364,7 @@ function Invoke-SmartFolderSearch {
         })
     }
 
-    $primary = @($matches | Sort-Object Rank -Descending)
+    $primary = @($nameMatches | Sort-Object Rank -Descending)
     $results = $primary
 
     # Typo fallback: nothing matched, suggest nearest names by edit distance
@@ -443,7 +443,7 @@ function Show-FolderPicker {
     #>
     param([string[]]$Results, [string]$Query, [double]$ElapsedSec, [int]$Indexed)
 
-    $isTty = (-not [Console]::IsOutputRedirected) -and ($Host.UI -ne $null) -and ($Host.UI.RawUI -ne $null)
+    $isTty = (-not [Console]::IsOutputRedirected) -and ($null -ne $Host.UI) -and ($null -ne $Host.UI.RawUI)
     if (-not $isTty) {
         return Show-FolderPickerSimple -Results $Results -Query $Query -ElapsedSec $ElapsedSec -Indexed $Indexed
     }

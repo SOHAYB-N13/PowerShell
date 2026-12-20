@@ -38,6 +38,16 @@ Security, reliability, startup-performance and documentation release based on th
 - Added `.gitignore`, README, MIT LICENSE, SECURITY, CONTRIBUTING and docs.
 - Added Pester test suite (`tests\`), startup measurement script, installer/uninstaller (`tools\`), and a Windows CI workflow (`.github\workflows\ci.yml`, not yet run remotely).
 
+### Public release finalization
+
+- PSScriptAnalyzer 1.25.0 installed from the official GitHub release and run over 81 project-owned files with documented `PSScriptAnalyzerSettings.psd1`; final findings: **0**. Fixed genuine defects found during review:
+  - `Invoke-AURemovalStage -PermanentDelete` now forwards `-PermanentDelete` to file removal (previously ignored except for Temp/CrashDump).
+  - `Get-InstalledApps -IncludeStoreManagers` is now honored while preserving the previous default (true when not specified).
+  - `clip-copy` now has a `process` block for pipeline input.
+  - Removed automatic-variable shadowing (`$matches`/`$Matches` in AppUninstaller UI and smart-cd, `$profile`/`$PROFILE` in BrowserCache, `$sender` in N13 cancellation handler).
+  - Corrected null-comparison ordering in smart-cd and cleaned unused variables.
+- CI workflow expanded to a `windows-2022` / `windows-2025` × PowerShell 7 / Windows PowerShell 5.1 matrix.
+
 ### Publication preparation (repository/private-data separation)
 
 - Private local data moved out of the repository into `%LOCALAPPDATA%\N13\PowerShellPrivate\` (`Audit`, `Backups`, `Logs`, `LocalData`, `PrivateConfig`, `Recovery`): verified 1,801-file UninstallAudit copy, audit reports, verification evidence, legacy backups and profile `.bak` files, generated Help cache, private notes, legacy `Scripts` harnesses and inert `powershell.config.json`.

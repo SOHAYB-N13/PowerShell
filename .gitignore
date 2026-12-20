@@ -24,6 +24,7 @@ Modules/Microsoft.WinGet.Client/
 Modules/Microsoft.WinGet.CommandNotFound/
 Modules/ps2exe/
 Modules/PSWindowsUpdate/
+Modules/PSScriptAnalyzer/
 
 # Local configuration / generated files
 powershell.config.json

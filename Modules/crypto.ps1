@@ -36,6 +36,7 @@ function Clear-N13ByteArray {
 function ConvertTo-N13EncryptedBytes {
     <# Encrypts a byte array using the v2 authenticated format. #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPlainTextForPassword', '', Justification = 'Internal byte helper called after public enc/dec read the password with Read-Host -AsSecureString; PBKDF2 requires the derived password material here.')]
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][byte[]]$PlainBytes,
         [Parameter(Mandatory)][string]$Password
@@ -88,6 +89,7 @@ function ConvertTo-N13EncryptedBytes {
 function ConvertFrom-N13EncryptedBytes {
     <# Decrypts v2 (authenticated) or legacy v1 encrypted bytes. #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPlainTextForPassword', '', Justification = 'Internal byte helper called after public enc/dec read the password with Read-Host -AsSecureString; PBKDF2 requires the derived password material here.')]
     param(
         [Parameter(Mandatory)][byte[]]$Data,
         [Parameter(Mandatory)][string]$Password

@@ -6,7 +6,6 @@ Describe 'N13.AppUninstaller module surface' {
     It 'exports only public commands and keeps internal helpers private' {
         $manifest = Join-Path $repoRoot 'Modules\N13.AppUninstaller\N13.AppUninstaller.psd1'
         Import-Module $manifest -Force -Global -DisableNameChecking
-        $module = Get-Module N13.AppUninstaller
         $exported = @(Get-Command -Module N13.AppUninstaller | ForEach-Object Name | Sort-Object)
         $expected = @('appaudit', 'appinfo', 'apps', 'appscan', 'Get-InstalledApps', 'Restore-AURemoval', 'rmapp')
         ($exported -join ',') | Should Be ($expected -join ',')
@@ -18,7 +17,6 @@ Describe 'N13.AppUninstaller module surface' {
     }
 
     It 'protected-path checks refuse Windows / other-user / personal data paths' {
-        $module = Get-Module N13.AppUninstaller
         if (-not $module) { Import-Module (Join-Path $repoRoot 'Modules\N13.AppUninstaller\N13.AppUninstaller.psd1') -Force -Global -DisableNameChecking; $module = Get-Module N13.AppUninstaller }
         $results = & $module {
             [pscustomobject]@{

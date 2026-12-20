@@ -24,11 +24,11 @@ function Get-N13ChromiumProfileCacheTargets {
             })
     }
     catch { return @() }
-    foreach ($profile in $profiles) {
+    foreach ($browserProfile in $profiles) {
         foreach ($segment in $cacheSegments) {
-            $path = Join-Path $profile.FullName $segment
+            $path = Join-Path $browserProfile.FullName $segment
             if (Test-Path -LiteralPath $path -PathType Container) {
-                $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 16; Browser = $Browser; Profile = $profile.Name })
+                $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 16; Browser = $Browser; Profile = $browserProfile.Name })
             }
         }
     }
@@ -66,11 +66,11 @@ function Get-N13BrowserCacheTargets {
                 Where-Object { ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0 })
         }
         catch { continue }
-        foreach ($profile in $operaProfiles) {
+        foreach ($browserProfile in $operaProfiles) {
             foreach ($segment in @('Cache', 'Code Cache', 'GPUCache', 'ShaderCache', 'Service Worker\CacheStorage')) {
-                $path = Join-Path $profile.FullName $segment
+                $path = Join-Path $browserProfile.FullName $segment
                 if (Test-Path -LiteralPath $path -PathType Container) {
-                    $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 12; Browser = 'Opera'; Profile = $profile.Name })
+                    $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 12; Browser = 'Opera'; Profile = $browserProfile.Name })
                 }
             }
         }
@@ -84,11 +84,11 @@ function Get-N13BrowserCacheTargets {
                 Where-Object { ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0 })
         }
         catch { $ffProfiles = @() }
-        foreach ($profile in $ffProfiles) {
+        foreach ($browserProfile in $ffProfiles) {
             foreach ($segment in @('cache2', 'startupCache', 'thumbnails', 'jumpListCache')) {
-                $path = Join-Path $profile.FullName $segment
+                $path = Join-Path $browserProfile.FullName $segment
                 if (Test-Path -LiteralPath $path -PathType Container) {
-                    $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 12; Browser = 'Firefox'; Profile = $profile.Name })
+                    $targets.Add(@{ Path = $path; Recurse = $true; MaxDepth = 12; Browser = 'Firefox'; Profile = $browserProfile.Name })
                 }
             }
         }

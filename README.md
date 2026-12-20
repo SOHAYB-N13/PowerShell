@@ -2,11 +2,11 @@
 
 A modular, safety-focused PowerShell profile for Windows: a productive interactive shell plus carefully guarded storage, network, encryption and application-uninstaller tools.
 
-- **Primary target:** PowerShell 7.2+ on Windows (tested on PowerShell 7.6.11, Windows 11).
-- **Shared cross-version module:** `Modules\timer.ps1` (also used by a Windows PowerShell 5.1 profile).
+- **Primary target:** Windows 10 22H2 / Windows 11 with PowerShell 7.2+ (tested locally on Windows 11 with PowerShell 7.6.11; CI covers Windows Server 2022/2025 with PowerShell 7 and Windows PowerShell 5.1).
+- **Shared cross-version support:** `Modules\timer.ps1`, pure helper modules, smart-cd and the Pester subset are tested on Windows PowerShell 5.1; `N13.AppUninstaller` requires PowerShell 7.
 - **License:** MIT (see [LICENSE](LICENSE)).
 
-> This is a personal power-user profile hardened for maintenance and publication. Destructive commands require validation and confirmation, but you should still read `docs\COMMANDS.md` before using them.
+> This is a power-user profile with safety guards. Destructive commands require validation and confirmation, but you should still read `docs\COMMANDS.md` before using them.
 
 ## Features
 
@@ -30,14 +30,22 @@ Full command reference: [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## Installation
 
-Requirements: Windows 10/11, PowerShell 7.2+ (`pwsh.exe`), Git optional (for git shortcuts). No administrator rights or third-party modules are required.
+Requirements: Windows 10/11, PowerShell 7.2+ (`pwsh.exe`), Git optional (for git shortcuts and cloning). No administrator rights or third-party modules are required.
+
+### Fresh install from GitHub (clean Windows machine)
 
 ```powershell
-# Preview what will be installed
-pwsh -NoProfile -File .\tools\Install-Profile.ps1 -WhatIf
+git clone https://github.com/SOHAYB-N13/PowerShell.git
+cd PowerShell
+pwsh -NoProfile -File .\tools\Install-Profile.ps1 -WhatIf   # preview
+pwsh -NoProfile -File .\tools\Install-Profile.ps1           # install for current user
+```
 
-# Install for the current user into Documents\PowerShell (backs up differing existing files first)
-pwsh -NoProfile -File .\tools\Install-Profile.ps1
+No Git yet? Download the ZIP from `https://github.com/SOHAYB-N13/PowerShell/archive/refs/heads/main.zip`, extract it, open PowerShell in the extracted folder and run the same `pwsh -NoProfile -File .\tools\Install-Profile.ps1` command. Open a new PowerShell 7 terminal afterwards.
+
+```powershell
+# If you already have the project locally:
+pwsh -NoProfile -File .\tools\Install-Profile.ps1 -WhatIf
 
 # Install to a custom profile directory
 pwsh -NoProfile -File .\tools\Install-Profile.ps1 -Destination 'D:\Profiles\PowerShell'

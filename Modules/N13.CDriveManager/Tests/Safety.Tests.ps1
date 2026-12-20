@@ -77,7 +77,7 @@ function Invoke-N13SafetyTests {
     # --- junction / reparse chain ----------------------------------------
     $target = Join-Path $sandbox 'junction-target'
     New-Item -ItemType Directory -Path $target -Force | Out-Null
-    $payload = New-N13TestFile -Path (Join-Path $target 'payload.tmp') -SizeKB 3 -AgeDays 3
+    $null = New-N13TestFile -Path (Join-Path $target 'payload.tmp') -SizeKB 3 -AgeDays 3
     $link = Join-Path $sandbox 'junction-link'
     $junctionCreated = $false
     try {

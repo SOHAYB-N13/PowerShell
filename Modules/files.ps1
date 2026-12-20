@@ -171,8 +171,6 @@ function Get-N13DeleteRefusalReason {
     if ($p.Length -gt 3) { $p = $p.TrimEnd('\', '/') }
     if ($p -match '^[A-Za-z]:$' -or $p -match '^[A-Za-z]:\\?$') { return 'drive root' }
     if ($p -match '^[A-Za-z]:\\?$') { return 'drive root' }
-
-    $sep = [System.IO.Path]::DirectorySeparatorChar
     $norm = { param($x) if ($x) { ([System.IO.Path]::GetFullPath([string]$x)).TrimEnd('\', '/') } else { $null } }
     $isSameOrUnder = {
         param($candidate, $root)

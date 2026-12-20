@@ -268,8 +268,9 @@ function Clear-CDriveSpace {
         try {
             $script:N13ActiveSession = $session
             $handler = [ConsoleCancelEventHandler] {
-                param($sender, $e)
-                $e.Cancel = $true
+                param($eventSender, $cancelEventArgs)
+                $null = $eventSender
+                $cancelEventArgs.Cancel = $true
                 if ($script:N13ActiveSession) { $script:N13ActiveSession.Cancel.Requested = $true }
                 Write-Host ''
                 Write-Host 'Cancellation requested - finishing the current file safely...' -ForegroundColor Yellow

@@ -53,8 +53,11 @@ Reference results on the audit machine (PowerShell 7.6.11):
 ## Static analysis
 
 - AST parser validation is part of `tests\Parser.Tests.ps1` and passes with 0 syntax errors in both PowerShell 7.6.11 and Windows PowerShell 5.1.
-- **PSScriptAnalyzer**: see the Phase 1 completion report (`audit\2026-12-20-phase1-completion-report.md`) for installation/run results in this environment. CI workflow does not assume it is preinstalled.
-- `.github\workflows\ci.yml` defines Windows CI jobs for PowerShell 7 (Pester + N13.CDriveManager + smart-cd suites) and Windows PowerShell 5.1 (Pester subset). The workflow has **not** been executed on GitHub (no remote/push performed); it was written for publication.
+- **PSScriptAnalyzer 1.25.0** was installed from the official GitHub release into the current user's module scope and run against all 81 project-owned PowerShell files with `PSScriptAnalyzerSettings.psd1` (documented exclusions for intentional interactive `Write-Host` UI, legacy command names, best-effort empty catches, compatibility parameters, etc.).
+  - Initial review: 1,118 findings (778 Warning, 340 Information, 0 Error); genuine issues fixed: `$Matches` automatic-variable shadowing in `40-ui.ps1`/`smart-cd.ps1`, `$PROFILE`/`$sender` automatic-variable shadowing in `N13.CDriveManager`, null-comparison ordering, `clipboard.ps1` pipeline `process` block, unused variables, plus two real AppUninstaller defects (`Invoke-AURemovalStage -PermanentDelete` was not forwarded to file removal; `Get-InstalledApps -IncludeStoreManagers` was ignored).
+  - Final run with settings: **0 findings** across 81 files.
+  - Run locally: `Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1` (download PSScriptAnalyzer 1.25.0 separately if not installed).
+- `.github\workflows\ci.yml` runs a Windows matrix: `windows-2022` and `windows-2025` × PowerShell 7 (`pwsh`) and Windows PowerShell 5.1 (`powershell`). Windows Server CI is a proxy for compatibility; it is not identical to Windows 10/11 client testing.
 
 ## Notes
 

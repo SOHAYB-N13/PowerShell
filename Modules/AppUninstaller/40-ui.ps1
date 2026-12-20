@@ -153,19 +153,19 @@ function appinfo {
         [switch]$Json,
         [switch]$Refresh
     )
-    $matches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh)
-    if ($matches.Count -eq 0) {
+    $appMatches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh)
+    if ($appMatches.Count -eq 0) {
         Write-AUConsole "  No application found matching '$Target'." -Level Error
         Write-AUConsole '  Try: apps -All -Refresh  (winget/portable discovery can add entries)' -Level Detail
         return
     }
-    if ($matches.Count -gt 1) {
+    if ($appMatches.Count -gt 1) {
         Write-AUConsole "  Multiple applications match '$Target':" -Level Warn
-        foreach ($m in $matches) { Write-AUConsole ('    [{0}] {1}  ({2})' -f $m.ID, $m.Name, $m.Publisher) }
+        foreach ($m in $appMatches) { Write-AUConsole ('    [{0}] {1}  ({2})' -f $m.ID, $m.Name, $m.Publisher) }
         Write-AUConsole '  Re-run with an ID: appinfo <id>' -Level Detail
         return
     }
-    $app = $matches[0]
+    $app = $appMatches[0]
     if ($Json) { return ($app | ConvertTo-Json -Depth 8) }
 
     Show-AUApplicationHeader -App $app
@@ -222,17 +222,17 @@ function appscan {
         [switch]$Refresh,
         [switch]$IncludeAllUsers
     )
-    $matches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh -IncludeWinget)
-    if ($matches.Count -eq 0) {
+    $appMatches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh -IncludeWinget)
+    if ($appMatches.Count -eq 0) {
         Write-AUConsole "  No application found matching '$Target'." -Level Error
         return
     }
-    if ($matches.Count -gt 1) {
+    if ($appMatches.Count -gt 1) {
         Write-AUConsole "  Multiple applications match '$Target':" -Level Warn
-        foreach ($m in $matches) { Write-AUConsole ('    [{0}] {1}  ({2})' -f $m.ID, $m.Name, $m.Publisher) }
+        foreach ($m in $appMatches) { Write-AUConsole ('    [{0}] {1}  ({2})' -f $m.ID, $m.Name, $m.Publisher) }
         return
     }
-    $app = $matches[0]
+    $app = $appMatches[0]
     $plan = New-AURemovalPlan -App $app -Mode ResidualOnly -IncludeAllUsers:$IncludeAllUsers
     Show-AURemovalPlan -Plan $plan
     if ($Clean) {
@@ -287,29 +287,29 @@ function rmapp {
     )
 
     process {
-        $matches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh)
-        if ($matches.Count -eq 0) {
+        $appMatches = @(Resolve-AUApplication -Target $Target -Refresh:$Refresh)
+        if ($appMatches.Count -eq 0) {
             Write-AUConsole "  No application matches '$Target' in the fast inventory." -Level Warn
             if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
                 Write-AUConsole '  Refreshing the winget inventory once (this takes ~15 seconds)...' -Level Detail
                 try {
                     $null = Get-AUWingetInventory -Refresh
-                    $matches = @(Resolve-AUApplication -Target $Target -IncludeWinget -Refresh -IncludePortable)
+                    $appMatches = @(Resolve-AUApplication -Target $Target -IncludeWinget -Refresh -IncludePortable)
                 }
                 catch { }
             }
         }
-        if ($matches.Count -eq 0) {
+        if ($appMatches.Count -eq 0) {
             Write-AUConsole "  No application found matching '$Target'." -Level Error
             return
         }
 
         $app = $null
-        if ($matches.Count -eq 1) { $app = $matches[0] }
+        if ($appMatches.Count -eq 1) { $app = $appMatches[0] }
         else {
             Write-AUConsole ''
             Write-AUConsole "  Multiple applications match '$Target':" -Level Warn
-            foreach ($m in $matches) {
+            foreach ($m in $appMatches) {
                 Write-AUConsole ('    [{0}] {1}  v{2}  ({3})' -f $m.ID, $m.Name, $m.Version, $m.Publisher)
             }
             if (-not (Test-AUInteractive)) {
@@ -318,9 +318,9 @@ function rmapp {
             }
             $choice = Read-Host '  Enter the application ID (or q to cancel)'
             if ($choice -eq 'q' -or [string]::IsNullOrWhiteSpace($choice)) { return }
-            $selected = @($matches | Where-Object { "$($_.ID)" -eq $choice.Trim() })
+            $selected = @($appMatches | Where-Object { "$($_.ID)" -eq $choice.Trim() })
             if ($selected.Count -ne 1) {
-                $selected = @($matches | Where-Object { $_.Name -eq $choice })
+                $selected = @($appMatches | Where-Object { $_.Name -eq $choice })
             }
             if ($selected.Count -ne 1) { Write-AUConsole '  Invalid selection.' -Level Error; return }
             $app = $selected[0]

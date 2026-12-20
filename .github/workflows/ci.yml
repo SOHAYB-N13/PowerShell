@@ -5,22 +5,38 @@ on:
   pull_request:
 
 jobs:
-  powershell-7:
-    runs-on: windows-latest
+  test:
+    name: ${{ matrix.os }} / ${{ matrix.edition }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        edition: [pwsh, powershell]
     steps:
       - uses: actions/checkout@v4
+
       - name: Pester suite (PowerShell 7)
+        if: matrix.edition == 'pwsh'
+        shell: pwsh
         run: pwsh -NoLogo -NoProfile -File ./tests/Run-Tests.ps1
-      - name: N13.CDriveManager tests
+
+      - name: N13.CDriveManager tests (PowerShell 7)
+        if: matrix.edition == 'pwsh'
+        shell: pwsh
         run: pwsh -NoLogo -NoProfile -File ./Modules/N13.CDriveManager/Tests/Run-N13Tests.ps1
-      - name: smart-cd tests
+
+      - name: smart-cd tests (PowerShell 7)
+        if: matrix.edition == 'pwsh'
+        shell: pwsh
         run: pwsh -NoLogo -NoProfile -File ./Modules/tests/smart-cd.tests.ps1
 
-  windows-powershell-5-1:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
       - name: Pester suite (Windows PowerShell 5.1)
+        if: matrix.edition == 'powershell'
+        shell: powershell
         run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./tests/Run-Tests.ps1
+
       - name: smart-cd tests (Windows PowerShell 5.1)
+        if: matrix.edition == 'powershell'
+        shell: powershell
         run: powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./Modules/tests/smart-cd.tests.ps1
