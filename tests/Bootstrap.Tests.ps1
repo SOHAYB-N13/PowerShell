@@ -457,7 +457,9 @@ Describe 'one-command bootstrap end-to-end in isolated environments' {
             Set-Content -LiteralPath (Join-Path $dest 'unrelated.txt') -Value 'safe'
             $badZip = Join-Path $base 'corrupt.zip'
             [IO.File]::WriteAllText($badZip, 'not a zip file')
-            $argsBad = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repoRoot 'install.ps1'), '-LocalArchive', $badZip, '-Destination', $dest, '-BackupRoot', $bk, '-LogRoot', $logs)
+            $osArgs = @()
+            if (Test-N13TestNeedsOsOverride) { $osArgs = @('-AllowUnsupportedOS') }
+            $argsBad = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repoRoot 'install.ps1'), '-LocalArchive', $badZip, '-Destination', $dest, '-BackupRoot', $bk, '-LogRoot', $logs) + $osArgs
             $incompleteZip = Join-Path $base 'incomplete.zip'
             $incRoot = Join-Path $base 'inc-src'
             $fakeSha = '0123456789abcdef0123456789abcdef01234567'
@@ -465,7 +467,7 @@ Describe 'one-command bootstrap end-to-end in isolated environments' {
             Set-Content -LiteralPath (Join-Path $incRoot "PowerShell-$fakeSha\README.md") -Value 'incomplete'
             Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
             [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $incRoot "PowerShell-$fakeSha"), $incompleteZip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
-            $argsIncomplete = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repoRoot 'install.ps1'), '-LocalArchive', $incompleteZip, '-Destination', $dest, '-BackupRoot', $bk, '-LogRoot', $logs)
+            $argsIncomplete = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repoRoot 'install.ps1'), '-LocalArchive', $incompleteZip, '-Destination', $dest, '-BackupRoot', $bk, '-LogRoot', $logs) + $osArgs
 
             $r1 = Invoke-N13TestProcess -ExePath $pwshPath -Arguments $argsBad
             $r1.ExitCode | Should Not Be 0

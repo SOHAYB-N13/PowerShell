@@ -34,8 +34,8 @@ Set-Alias -Name Test-N13ReloadAlias -Value Test-N13ReloadMarker
             $global:LASTEXITCODE = 7
             $out = (prompt 6>&1 | Out-String)
             $global:LASTEXITCODE | Should Be 7
-            $out | Should Not Match '128'
-            $out | Should Match '7'
+            $out | Should Not Match '\[[^\]]*128[^\]]*\]'
+            $out | Should Match '\[[^\]]*7[^\]]*\]'
         }
         finally {
             Pop-Location
