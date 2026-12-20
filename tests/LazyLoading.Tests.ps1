@@ -26,17 +26,27 @@ Describe 'lazy module loading' {
 
 if ($PSVersionTable.PSEdition -eq 'Core') {
     Describe 'profile startup behavior' {
-        It 'non-interactive pwsh starts without banner output or errors' {
-            $out = (& pwsh -NoLogo -Command 'exit' 2>&1 | Out-String)
+        $profilePath = Join-Path $repoRoot 'Microsoft.PowerShell_profile.ps1'
+        $modulesPath = Join-Path $repoRoot 'Modules'
+        function Invoke-N13ProfileProbe {
+            param([string]$Body)
+            $full = "`$env:PSModulePath = '$($modulesPath.Replace("'", "''"))' + [IO.Path]::PathSeparator + `$env:PSModulePath; . '$($profilePath.Replace("'", "''"))' *> `$null; $Body"
+            $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($full))
+            return (& pwsh -NoLogo -NoProfile -EncodedCommand $enc 2>&1 | Out-String)
+        }
+
+        It 'non-interactive profile load produces no banner output or errors' {
+            $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(". '$($profilePath.Replace("'", "''"))'"))
+            $out = (& pwsh -NoLogo -NoProfile -EncodedCommand $enc 2>&1 | Out-String)
             $out.Trim() | Should Be ''
             $out | Should Not Match 'HI MY NAME'
         }
         It 'fresh profile does not eagerly load heavy modules' {
-            $out = (& pwsh -NoLogo -Command '((Get-Module N13.CDriveManager,N13.AppUninstaller,PSReadLine | Measure-Object).Count)' 2>$null | Out-String).Trim()
+            $out = (Invoke-N13ProfileProbe -Body "((Get-Module N13.CDriveManager,N13.AppUninstaller,PSReadLine | Measure-Object).Count)").Trim()
             $out | Should Be '0'
         }
         It 'fresh profile exposes lazy commands and appdetails auto-loads' {
-            $out = (& pwsh -NoLogo -Command '$Error.Clear(); (Get-Command apps).CommandType; (Get-Command appdetails).CommandType; $Error.Count' 2>$null | Out-String)
+            $out = Invoke-N13ProfileProbe -Body "`$Error.Clear(); (Get-Command apps).CommandType; (Get-Command appdetails).CommandType; `$Error.Count"
             $out | Should Match 'Function'
             $out | Should Match 'Alias'
             $out | Should Match '0\s*$'

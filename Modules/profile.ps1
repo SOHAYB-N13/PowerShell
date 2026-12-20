@@ -48,7 +48,8 @@ function Get-N13ProfileBackupFileList {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$ProfilePath)
-    $root = Split-Path -Parent $ProfilePath
+    # Resolve to the provider's canonical long path (env TEMP may use 8.3 short names).
+    $root = (Get-Item -LiteralPath (Split-Path -Parent $ProfilePath)).FullName
     $list = New-Object System.Collections.Generic.List[string]
     $list.Add((Split-Path -Leaf $ProfilePath))
     $modulesDir = Join-Path $root 'Modules'
@@ -86,7 +87,7 @@ function backup-profile {
         [string]$BackupRoot
     )
     if (-not (Test-Path -LiteralPath $ProfilePath -PathType Leaf)) { Write-Error "Profile file not found: $ProfilePath"; return }
-    $profileRoot = Split-Path -Parent $ProfilePath
+    $profileRoot = (Get-Item -LiteralPath (Split-Path -Parent $ProfilePath)).FullName
     $privateBase = Join-Path $env:LOCALAPPDATA 'N13\PowerShellPrivate\Backups'
     if (-not $BackupRoot) { $BackupRoot = Join-Path $privateBase 'ProfileBackups' }
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
